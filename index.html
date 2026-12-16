@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Futebol</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+background: #111827;
+color: #f9fafb;
+font-family: system-ui, -apple-system, sans-serif;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+min-height: 100vh;
+padding: 16px;
+user-select: none;
+}
+#placar {
+font-size: 28px;
+font-weight: bold;
+margin-bottom: 12px;
+letter-spacing: 2px;
+}
+canvas {
+background: #15803d;
+border: 3px solid #ffffff;
+border-radius: 8px;
+max-width: 100%;
+touch-action: none;
+cursor: pointer;
+}
+p {
+margin-top: 10px;
+font-size: 14px;
+color: #9ca3af;
+}
+</style>
+</head>
+<body>
+<div id="placar">VOCÊ 0 x 0 CPU</div>
+<canvas id="game" width="800" height="500"></canvas>
+<p>Mova o mouse, toque na tela ou use W / S para controlar o jogador azul</p>
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const placarEl = document.getElementById("placar");
+
+let golsJogador = 0;
+let golsCpu = 0;
+
+const golAltura = 140;
+const golTopo = (canvas.height - golAltura) / 2;
+
+const jogador = { x: 60, y: canvas.height / 2, r: 18, vy: 0, cor: "#3b82f6" };
+const cpu = { x: canvas.width - 60, y: canvas.height / 2, r: 18, vel: 4.2, cor: "#ef4444" };
+const bola = { x: canvas.width / 2, y: canvas.height / 2, r: 11, vx: 5, vy: 3 };
+
+const teclas = {};
+window.addEventListener("keydown", e => teclas[e.key.toLowerCase()] = true);
+window.addEventListener("keyup", e => teclas[e.key.toLowerCase()] = false);
+
+function moverParaPosicao(clientY) {
+const rect = canvas.getBoundingClientRect();
+const escalaY = canvas.height / rect.height;
+jogador.y = (clientY - rect.top) * escalaY;
+}
+
+canvas.addEventListener("mousemove", e => moverParaPosicao(e.clientY));
+canvas.addEventListener("touchmove", e => {
+e.preventDefault();
+moverParaPosicao(e.touches[0].clientY);
+}, { passive: false });
+
+function atualizarPlacar() {
+placarEl.textContent = "VOCÊ " + golsJogador + " x " + golsCpu + " CPU";
+}
+
+function resetarBola(direcao) {
+bola.x = canvas.width / 2;
+bola.y = canvas.height / 2;
+bola.vx = 5 * direcao;
+bola.vy = (Math.random() * 6 - 3);
+}
+
+function checarColisao(p) {
+const dx = bola.x - p.x;
+const dy = bola.y - p.y;
+const dist = Math.hypot(dx, dy);
+if (dist < bola.r + p.r) {
+const angulo = Math.atan2(dy, dx);
+const velocidade = Math.min(Math.hypot(bola.vx, bola.vy) + 0.6, 11);
+bola.vx = Math.cos(angulo) * velocidade;
+bola.vy = Math.sin(angulo) * velocidade;
+bola.x = p.x + Math.cos(angulo) * (p.r + bola.r + 1);
+bola.y = p.y + Math.sin(angulo) * (p.r + bola.r + 1);
+}
+}
+
+function atualizar() {
+if (teclas["w"] || teclas["arrowup"]) jogador.y -= 6;
+if (teclas["s"] || teclas["arrowdown"]) jogador.y += 6;
+jogador.y = Math.max(jogador.r, Math.min(canvas.height - jogador.r, jogador.y));
+
+if (cpu.y < bola.y - 10) cpu.y += cpu.vel;
+if (cpu.y > bola.y + 10) cpu.y -= cpu.vel;
+cpu.y = Math.max(cpu.r, Math.min(canvas.height - cpu.r, cpu.y));
+
+bola.x += bola.vx;
+bola.y += bola.vy;
+
+if (bola.y - bola.r <= 0 || bola.y + bola.r >= canvas.height) {
+bola.vy *= -1;
+bola.y = Math.max(bola.r, Math.min(canvas.height - bola.r, bola.y));
+}
+
+const naAreaDoGol = bola.y > golTopo && bola.y < golTopo + golAltura;
+
+if (bola.x - bola.r <= 0) {
+if (naAreaDoGol) {
+golsCpu++;
+atualizarPlacar();
+resetarBola(1);
+} else {
+bola.vx *= -1;
+bola.x = bola.r;
+}
+}
+
+if (bola.x + bola.r >= canvas.width) {
+if (naAreaDoGol) {
+golsJogador++;
+atualizarPlacar();
+resetarBola(-1);
+} else {
+bola.vx *= -1;
+bola.x = canvas.width - bola.r;
+}
+}
+
+checarColisao(jogador);
+checarColisao(cpu);
+}
+
+function desenharCampo() {
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+ctx.strokeStyle = "rgba(255,255,255,0.6)";
+ctx.lineWidth = 3;
+
+ctx.beginPath();
+ctx.moveTo(canvas.width / 2, 0);
+ctx.lineTo(canvas.width / 2, canvas.height);
+ctx.stroke();
+
+ctx.beginPath();
+ctx.arc(canvas.width / 2, canvas.height / 2, 60, 0, Math.PI * 2);
+ctx.stroke();
+
+ctx.fillStyle = "rgba(255,255,255,0.25)";
+ctx.fillRect(0, golTopo, 12, golAltura);
+ctx.fillRect(canvas.width - 12, golTopo, 12, golAltura);
+}
+
+function desenharCirculo(obj, borda) {
+ctx.beginPath();
+ctx.arc(obj.x, obj.y, obj.r, 0, Math.PI * 2);
+ctx.fillStyle = obj.cor;
+ctx.fill();
+if (borda) {
+ctx.lineWidth = 2;
+ctx.strokeStyle = borda;
+ctx.stroke();
+}
+}
+
+function loop() {
+atualizar();
+desenharCampo();
+desenharCirculo(jogador, "#ffffff");
+desenharCirculo(cpu, "#ffffff");
+desenharCirculo({ x: bola.x, y: bola.y, r: bola.r, cor: "#ffffff" }, "#111827");
+requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
