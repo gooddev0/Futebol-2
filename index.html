@@ -25,14 +25,16 @@ margin-bottom: 10px;
 letter-spacing: 1px;
 text-align: center;
 }
-#nomes {
+.linha {
 display: flex;
 gap: 8px;
 margin-bottom: 10px;
 flex-wrap: wrap;
 justify-content: center;
+align-items: center;
 }
-#nomes input {
+.linha span { font-size: 14px; color: #9ca3af; }
+.linha input {
 width: 140px;
 padding: 8px;
 font-size: 15px;
@@ -42,17 +44,7 @@ background: #1f2937;
 color: #f9fafb;
 text-align: center;
 }
-#dificuldade {
-display: flex;
-gap: 8px;
-margin-bottom: 12px;
-align-items: center;
-}
-#dificuldade span {
-font-size: 14px;
-color: #9ca3af;
-}
-#dificuldade button {
+.linha button {
 background: #1f2937;
 color: #f9fafb;
 border: 2px solid #374151;
@@ -61,11 +53,12 @@ padding: 8px 14px;
 font-size: 15px;
 cursor: pointer;
 }
-#dificuldade button.ativo {
+.linha button.ativo {
 background: #2563eb;
 border-color: #ffffff;
 font-weight: bold;
 }
+.linha button.pausa { background: #b45309; border-color: #fbbf24; }
 #caixa { position: relative; max-width: 100%; }
 canvas {
 background: #15803d;
@@ -76,7 +69,7 @@ touch-action: none;
 cursor: pointer;
 display: block;
 }
-#fim {
+.cobertura {
 display: none;
 position: absolute;
 top: 0; left: 0; right: 0; bottom: 0;
@@ -87,10 +80,10 @@ align-items: center;
 justify-content: center;
 gap: 14px;
 }
-#fim.ativo { display: flex; }
-#msgFim { font-size: 30px; font-weight: bold; color: #fbbf24; text-align: center; padding: 0 10px; }
-#placarFim { font-size: 22px; }
-#fim button {
+.cobertura.ativo { display: flex; }
+.cobertura .titulo { font-size: 30px; font-weight: bold; color: #fbbf24; text-align: center; padding: 0 10px; }
+.cobertura .sub { font-size: 22px; }
+.cobertura button {
 background: #2563eb;
 color: #fff;
 border: 0;
@@ -99,7 +92,36 @@ padding: 12px 24px;
 font-size: 18px;
 cursor: pointer;
 }
-p {
+.placas {
+display: flex;
+width: 100%;
+max-width: 806px;
+overflow: hidden;
+background: #0b1220;
+border: 2px solid #374151;
+border-radius: 6px;
+}
+.placas div {
+flex: 1;
+text-align: center;
+padding: 6px 4px;
+font-size: 12px;
+font-weight: bold;
+letter-spacing: 1px;
+color: #fbbf24;
+border-right: 2px solid #374151;
+white-space: nowrap;
+}
+.placas div:nth-child(even) { color: #ffffff; }
+.placas div:last-child { border-right: 0; }
+.titulo-jogo {
+font-size: 14px;
+font-weight: bold;
+color: #fbbf24;
+letter-spacing: 3px;
+margin-bottom: 6px;
+}
+p.dica {
 margin-top: 10px;
 font-size: 14px;
 color: #9ca3af;
@@ -108,35 +130,66 @@ text-align: center;
 </style>
 </head>
 <body>
+<div class="titulo-jogo">GOL DE PLACA</div>
 <div id="placar"></div>
-<div id="nomes">
-<input id="nomeJogador" maxlength="14" value="VOCÊ" oninput="mudouNome()" />
-<input id="nomeCpu" maxlength="14" value="CPU" oninput="mudouNome()" />
+
+<div class="linha">
+<input id="nomeJogador" maxlength="14" value="VOCÊ" oninput="atualizarPlacar()" />
+<input id="nomeCpu" maxlength="14" value="CPU" oninput="atualizarPlacar()" />
 </div>
-<div id="dificuldade">
+
+<div class="linha">
+<span>Modo:</span>
+<button id="mJogar" class="ativo" onclick="escolherModo('jogar')">Jogar</button>
+<button id="mSimular" onclick="escolherModo('simular')">CPU x CPU</button>
+</div>
+
+<div class="linha">
 <span>CPU:</span>
 <button id="bFacil" onclick="escolherDificuldade('facil')">Fácil</button>
 <button id="bMedio" class="ativo" onclick="escolherDificuldade('medio')">Médio</button>
 <button id="bDificil" onclick="escolherDificuldade('dificil')">Difícil</button>
 </div>
+
+<div class="linha">
+<span>Gols:</span>
+<button id="g1" onclick="escolherMeta(1)">1</button>
+<button id="g3" onclick="escolherMeta(3)">3</button>
+<button id="g5" class="ativo" onclick="escolherMeta(5)">5</button>
+<button id="bPausa" class="pausa" onclick="alternarPausa()">Pausar</button>
+</div>
+
+<div class="placas">
+<div>GOL DE PLACA</div><div>DEV: LUIZ_PLAYER</div><div>GOL DE PLACA</div><div>DEV: LUIZ_PLAYER</div><div>GOL DE PLACA</div>
+</div>
 <div id="caixa">
 <canvas id="game" width="800" height="500"></canvas>
-<div id="fim">
-<div id="msgFim"></div>
-<div id="placarFim"></div>
+<div id="telaPausa" class="cobertura">
+<div class="titulo">Jogo pausado</div>
+<button onclick="alternarPausa()">Continuar</button>
+</div>
+<div id="fim" class="cobertura">
+<div id="msgFim" class="titulo"></div>
+<div id="placarFim" class="sub"></div>
 <button onclick="novaPartida()">Jogar de novo</button>
 </div>
 </div>
-<p>Mova o mouse, toque na tela ou use W / S. Quem fizer 5 gols primeiro ganha.</p>
+<div class="placas" style="margin-top:8px">
+<div>DEV: LUIZ_PLAYER</div><div>GOL DE PLACA</div><div>DEV: LUIZ_PLAYER</div><div>GOL DE PLACA</div><div>DEV: LUIZ_PLAYER</div>
+</div>
+<p class="dica" id="dica"></p>
+
 <script>
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const placarEl = document.getElementById("placar");
-const META = 5;
 
+let meta = 5;
+let modo = "jogar";
+let pausado = false;
+let acabou = false;
 let golsJogador = 0;
 let golsCpu = 0;
-let acabou = false;
 
 const golAltura = 140;
 const golTopo = (canvas.height - golAltura) / 2;
@@ -148,8 +201,8 @@ dificil: { vel: 6.2, folga: 2, reacao: 1 }
 };
 let nivel = "medio";
 
-const jogador = { x: 60, y: canvas.height / 2, r: 18, vy: 0, cor: "#3b82f6" };
-const cpu = { x: canvas.width - 60, y: canvas.height / 2, r: 18, vel: niveis.medio.vel, cor: "#ef4444" };
+const jogador = { x: 60, y: canvas.height / 2, r: 18, cor: "#3b82f6", lado: "esq" };
+const cpu = { x: canvas.width - 60, y: canvas.height / 2, r: 18, cor: "#ef4444", lado: "dir" };
 const bola = { x: canvas.width / 2, y: canvas.height / 2, r: 11, vx: 5, vy: 3 };
 
 function nomeJogador() {
@@ -160,51 +213,87 @@ function nomeCpu() {
 return document.getElementById("nomeCpu").value.trim() || "CPU";
 }
 
-function mudouNome() {
-atualizarPlacar();
+function marcar(ids, ativo) {
+ids.forEach(function (id) {
+document.getElementById(id).className = id === ativo ? "ativo" : "";
+});
 }
 
 function escolherDificuldade(n) {
 nivel = n;
-cpu.vel = niveis[n].vel;
-document.getElementById("bFacil").className = n === "facil" ? "ativo" : "";
-document.getElementById("bMedio").className = n === "medio" ? "ativo" : "";
-document.getElementById("bDificil").className = n === "dificil" ? "ativo" : "";
+marcar(["bFacil", "bMedio", "bDificil"], { facil: "bFacil", medio: "bMedio", dificil: "bDificil" }[n]);
 novaPartida();
+}
+
+function escolherMeta(n) {
+meta = n;
+marcar(["g1", "g3", "g5"], "g" + n);
+novaPartida();
+}
+
+function escolherModo(m) {
+modo = m;
+marcar(["mJogar", "mSimular"], m === "jogar" ? "mJogar" : "mSimular");
+const inputJ = document.getElementById("nomeJogador");
+const inputC = document.getElementById("nomeCpu");
+if (m === "simular") {
+if (inputJ.value === "VOCÊ") inputJ.value = "CPU 1";
+if (inputC.value === "CPU") inputC.value = "CPU 2";
+document.getElementById("dica").textContent = "Modo simulação: só assista. As duas CPUs jogam no nível escolhido.";
+} else {
+if (inputJ.value === "CPU 1") inputJ.value = "VOCÊ";
+if (inputC.value === "CPU 2") inputC.value = "CPU";
+document.getElementById("dica").textContent = "Mova o mouse, toque na tela ou use W / S.";
+}
+novaPartida();
+}
+
+function alternarPausa() {
+if (acabou) return;
+pausado = !pausado;
+document.getElementById("telaPausa").classList.toggle("ativo", pausado);
+document.getElementById("bPausa").textContent = pausado ? "Continuar" : "Pausar";
 }
 
 function novaPartida() {
 golsJogador = 0;
 golsCpu = 0;
 acabou = false;
+pausado = false;
+document.getElementById("telaPausa").classList.remove("ativo");
 document.getElementById("fim").classList.remove("ativo");
+document.getElementById("bPausa").textContent = "Pausar";
+jogador.y = canvas.height / 2;
+cpu.y = canvas.height / 2;
 atualizarPlacar();
 resetarBola(1);
 }
 
 function fimDeJogo() {
 acabou = true;
-const venceu = golsJogador >= META;
+const venceu = golsJogador >= meta;
 document.getElementById("msgFim").textContent = (venceu ? nomeJogador() : nomeCpu()) + " venceu!";
 document.getElementById("placarFim").textContent = nomeJogador() + " " + golsJogador + " x " + golsCpu + " " + nomeCpu();
 document.getElementById("fim").classList.add("ativo");
 }
 
 const teclas = {};
-window.addEventListener("keydown", e => {
+window.addEventListener("keydown", function (e) {
 if (e.target.tagName === "INPUT") return;
 teclas[e.key.toLowerCase()] = true;
+if (e.key === " " || e.key.toLowerCase() === "p") alternarPausa();
 });
-window.addEventListener("keyup", e => teclas[e.key.toLowerCase()] = false);
+window.addEventListener("keyup", function (e) { teclas[e.key.toLowerCase()] = false; });
 
 function moverParaPosicao(clientY) {
+if (modo !== "jogar" || pausado) return;
 const rect = canvas.getBoundingClientRect();
 const escalaY = canvas.height / rect.height;
 jogador.y = (clientY - rect.top) * escalaY;
 }
 
-canvas.addEventListener("mousemove", e => moverParaPosicao(e.clientY));
-canvas.addEventListener("touchmove", e => {
+canvas.addEventListener("mousemove", function (e) { moverParaPosicao(e.clientY); });
+canvas.addEventListener("touchmove", function (e) {
 e.preventDefault();
 moverParaPosicao(e.touches[0].clientY);
 }, { passive: false });
@@ -217,7 +306,7 @@ function resetarBola(direcao) {
 bola.x = canvas.width / 2;
 bola.y = canvas.height / 2;
 bola.vx = 5 * direcao;
-bola.vy = (Math.random() * 6 - 3);
+bola.vy = Math.random() * 6 - 3;
 }
 
 function checarColisao(p) {
@@ -234,33 +323,38 @@ bola.y = p.y + Math.sin(angulo) * (p.r + bola.r + 1);
 }
 }
 
-function moverCpu() {
+function moverIA(p) {
 const cfg = niveis[nivel];
+const vindoPraMim = p.lado === "dir" ? bola.vx > 0 : bola.vx < 0;
 let alvo = bola.y;
-if (nivel === "dificil" && bola.vx > 0) {
-const tempo = (cpu.x - bola.x) / bola.vx;
+if (nivel === "dificil" && vindoPraMim) {
+const tempo = Math.abs((p.x - bola.x) / bola.vx);
 let previsto = bola.y + bola.vy * tempo;
 const altura = canvas.height;
 previsto = Math.abs(previsto) % (2 * altura);
 if (previsto > altura) previsto = 2 * altura - previsto;
 alvo = previsto;
 }
-if (nivel === "facil" && bola.vx < 0) {
+if (nivel === "facil" && !vindoPraMim) {
 alvo = canvas.height / 2;
 }
-if (cpu.y < alvo - cfg.folga) cpu.y += cpu.vel * cfg.reacao;
-if (cpu.y > alvo + cfg.folga) cpu.y -= cpu.vel * cfg.reacao;
-cpu.y = Math.max(cpu.r, Math.min(canvas.height - cpu.r, cpu.y));
+const vel = cfg.vel * cfg.reacao;
+if (p.y < alvo - cfg.folga) p.y += vel;
+if (p.y > alvo + cfg.folga) p.y -= vel;
+p.y = Math.max(p.r, Math.min(canvas.height - p.r, p.y));
 }
 
 function atualizar() {
-if (acabou) return;
+if (acabou || pausado) return;
 
+if (modo === "jogar") {
 if (teclas["w"] || teclas["arrowup"]) jogador.y -= 6;
 if (teclas["s"] || teclas["arrowdown"]) jogador.y += 6;
 jogador.y = Math.max(jogador.r, Math.min(canvas.height - jogador.r, jogador.y));
-
-moverCpu();
+} else {
+moverIA(jogador);
+}
+moverIA(cpu);
 
 bola.x += bola.vx;
 bola.y += bola.vy;
@@ -277,7 +371,7 @@ if (naAreaDoGol) {
 golsCpu++;
 atualizarPlacar();
 resetarBola(1);
-if (golsCpu >= META) fimDeJogo();
+if (golsCpu >= meta) fimDeJogo();
 } else {
 bola.vx *= -1;
 bola.x = bola.r;
@@ -289,7 +383,7 @@ if (naAreaDoGol) {
 golsJogador++;
 atualizarPlacar();
 resetarBola(-1);
-if (golsJogador >= META) fimDeJogo();
+if (golsJogador >= meta) fimDeJogo();
 } else {
 bola.vx *= -1;
 bola.x = canvas.width - bola.r;
@@ -340,6 +434,7 @@ desenharCirculo({ x: bola.x, y: bola.y, r: bola.r, cor: "#ffffff" }, "#111827");
 requestAnimationFrame(loop);
 }
 
+document.getElementById("dica").textContent = "Mova o mouse, toque na tela ou use W / S.";
 atualizarPlacar();
 loop();
 </script>
