@@ -24,6 +24,30 @@ font-weight: bold;
 margin-bottom: 12px;
 letter-spacing: 2px;
 }
+#dificuldade {
+display: flex;
+gap: 8px;
+margin-bottom: 12px;
+align-items: center;
+}
+#dificuldade span {
+font-size: 14px;
+color: #9ca3af;
+}
+#dificuldade button {
+background: #1f2937;
+color: #f9fafb;
+border: 2px solid #374151;
+border-radius: 8px;
+padding: 8px 14px;
+font-size: 15px;
+cursor: pointer;
+}
+#dificuldade button.ativo {
+background: #2563eb;
+border-color: #ffffff;
+font-weight: bold;
+}
 canvas {
 background: #15803d;
 border: 3px solid #ffffff;
@@ -41,6 +65,12 @@ color: #9ca3af;
 </head>
 <body>
 <div id="placar">VOCÊ 0 x 0 CPU</div>
+<div id="dificuldade">
+<span>CPU:</span>
+<button id="bFacil" onclick="escolherDificuldade('facil')">Fácil</button>
+<button id="bMedio" class="ativo" onclick="escolherDificuldade('medio')">Médio</button>
+<button id="bDificil" onclick="escolherDificuldade('dificil')">Difícil</button>
+</div>
 <canvas id="game" width="800" height="500"></canvas>
 <p>Mova o mouse, toque na tela ou use W / S para controlar o jogador azul</p>
 <script>
@@ -54,9 +84,28 @@ let golsCpu = 0;
 const golAltura = 140;
 const golTopo = (canvas.height - golAltura) / 2;
 
+const niveis = {
+facil: { vel: 2.6, folga: 40, reacao: 0.55 },
+medio: { vel: 4.2, folga: 10, reacao: 0.9 },
+dificil: { vel: 6.2, folga: 2, reacao: 1 }
+};
+let nivel = "medio";
+
 const jogador = { x: 60, y: canvas.height / 2, r: 18, vy: 0, cor: "#3b82f6" };
-const cpu = { x: canvas.width - 60, y: canvas.height / 2, r: 18, vel: 4.2, cor: "#ef4444" };
+const cpu = { x: canvas.width - 60, y: canvas.height / 2, r: 18, vel: niveis.medio.vel, cor: "#ef4444" };
 const bola = { x: canvas.width / 2, y: canvas.height / 2, r: 11, vx: 5, vy: 3 };
+
+function escolherDificuldade(n) {
+nivel = n;
+cpu.vel = niveis[n].vel;
+document.getElementById("bFacil").className = n === "facil" ? "ativo" : "";
+document.getElementById("bMedio").className = n === "medio" ? "ativo" : "";
+document.getElementById("bDificil").className = n === "dificil" ? "ativo" : "";
+golsJogador = 0;
+golsCpu = 0;
+atualizarPlacar();
+resetarBola(1);
+}
 
 const teclas = {};
 window.addEventListener("keydown", e => teclas[e.key.toLowerCase()] = true);
@@ -99,14 +148,31 @@ bola.y = p.y + Math.sin(angulo) * (p.r + bola.r + 1);
 }
 }
 
+function moverCpu() {
+const cfg = niveis[nivel];
+let alvo = bola.y;
+if (nivel === "dificil" && bola.vx > 0) {
+const tempo = (cpu.x - bola.x) / bola.vx;
+let previsto = bola.y + bola.vy * tempo;
+const altura = canvas.height;
+previsto = Math.abs(previsto) % (2 * altura);
+if (previsto > altura) previsto = 2 * altura - previsto;
+alvo = previsto;
+}
+if (nivel === "facil" && bola.vx < 0) {
+alvo = canvas.height / 2;
+}
+if (cpu.y < alvo - cfg.folga) cpu.y += cpu.vel * cfg.reacao;
+if (cpu.y > alvo + cfg.folga) cpu.y -= cpu.vel * cfg.reacao;
+cpu.y = Math.max(cpu.r, Math.min(canvas.height - cpu.r, cpu.y));
+}
+
 function atualizar() {
 if (teclas["w"] || teclas["arrowup"]) jogador.y -= 6;
 if (teclas["s"] || teclas["arrowdown"]) jogador.y += 6;
 jogador.y = Math.max(jogador.r, Math.min(canvas.height - jogador.r, jogador.y));
 
-if (cpu.y < bola.y - 10) cpu.y += cpu.vel;
-if (cpu.y > bola.y + 10) cpu.y -= cpu.vel;
-cpu.y = Math.max(cpu.r, Math.min(canvas.height - cpu.r, cpu.y));
+moverCpu();
 
 bola.x += bola.vx;
 bola.y += bola.vy;
