@@ -1,556 +1,417 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Futebol</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gol de Placa</title>
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-background: #111827;
-color: #f9fafb;
-font-family: system-ui, -apple-system, sans-serif;
-display: flex;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-min-height: 100vh;
-padding: 16px;
-user-select: none;
-}
-#placar {
-font-size: 26px;
-font-weight: bold;
-margin-bottom: 10px;
-letter-spacing: 1px;
-text-align: center;
-}
-.linha {
-display: flex;
-gap: 8px;
-margin-bottom: 10px;
-flex-wrap: wrap;
-justify-content: center;
-align-items: center;
-}
-.linha span { font-size: 14px; color: #9ca3af; }
-.linha input {
-width: 140px;
-padding: 8px;
-font-size: 15px;
-border-radius: 8px;
-border: 2px solid #374151;
-background: #1f2937;
-color: #f9fafb;
-text-align: center;
-}
-.linha button {
-background: #1f2937;
-color: #f9fafb;
-border: 2px solid #374151;
-border-radius: 8px;
-padding: 8px 14px;
-font-size: 15px;
-cursor: pointer;
-}
-.linha button.ativo {
-background: #2563eb;
-border-color: #ffffff;
-font-weight: bold;
-}
-.linha button.pausa { background: #b45309; border-color: #fbbf24; }
-#caixa { position: relative; max-width: 100%; }
-canvas {
-background: #0b1220;
-border: 3px solid #ffffff;
-border-radius: 8px;
-max-width: 100%;
-touch-action: none;
-cursor: pointer;
-display: block;
-}
-.cobertura {
-display: none;
-position: absolute;
-top: 0; left: 0; right: 0; bottom: 0;
-background: rgba(17,24,39,0.88);
-border-radius: 8px;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-gap: 14px;
-}
-.cobertura.ativo { display: flex; }
-.cobertura .titulo { font-size: 30px; font-weight: bold; color: #fbbf24; text-align: center; padding: 0 10px; }
-.cobertura .sub { font-size: 22px; }
-.cobertura button {
-background: #2563eb;
-color: #fff;
-border: 0;
-border-radius: 10px;
-padding: 12px 24px;
-font-size: 18px;
-cursor: pointer;
-}
-.placas {
-display: flex;
-width: 100%;
-max-width: 806px;
-overflow: hidden;
-background: #0b1220;
-border: 2px solid #374151;
-border-radius: 6px;
-}
-.placas div {
-flex: 1;
-text-align: center;
-padding: 6px 4px;
-font-size: 12px;
-font-weight: bold;
-letter-spacing: 1px;
-color: #fbbf24;
-border-right: 2px solid #374151;
-white-space: nowrap;
-}
-.placas div:nth-child(even) { color: #ffffff; }
-.placas div:last-child { border-right: 0; }
-.titulo-jogo {
-font-size: 14px;
-font-weight: bold;
-color: #fbbf24;
-letter-spacing: 3px;
-margin-bottom: 6px;
-}
-p.dica {
-margin-top: 10px;
-font-size: 14px;
-color: #9ca3af;
-text-align: center;
-}
-#contagem {
-font-size: 48px;
-font-weight: bold;
-color: #fbbf24;
-padding-top: 10px;
-}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#071321;color:#fff;font-family:Arial,sans-serif;text-align:center;padding:10px;user-select:none}
+h1{color:#24e58b;font-size:26px}
+.dev{font-size:12px;color:#fbbf24;letter-spacing:2px;margin-bottom:8px}
+.painel{background:#142a40;margin:10px auto;padding:14px;border-radius:12px;max-width:900px}
+.oculto{display:none!important}
+button,select,input{padding:11px;margin:4px;border-radius:8px;border:0;font-size:15px;max-width:95%}
+button{background:#176044;color:#fff;font-weight:bold;cursor:pointer}
+button.prim{background:#079957}
+button.ativo{background:#2563eb}
+#placar{font-size:24px;font-weight:bold;margin:6px 0}
+#status{color:#ffdf77;min-height:34px;padding:6px}
+canvas{width:min(96vw,920px);display:block;margin:auto;border:3px solid #fff;border-radius:8px;background:#0b1220;touch-action:none}
+.skins{font-size:13px;color:#b6c7d7;margin-top:6px}
+#contagem{font-size:64px;font-weight:bold;color:#fbbf24;min-height:70px}
 </style>
 </head>
 <body>
-<div class="titulo-jogo">GOL DE PLACA</div>
-<div id="placar"></div>
+<h1>GOL DE PLACA</h1>
+<div class="dev">DEV: LUIZ_PLAYER</div>
 
-<div class="linha">
-<input id="nomeJogador" maxlength="14" value="VOCÊ" oninput="atualizarPlacar()" />
-<input id="nomeCpu" maxlength="14" value="CPU" oninput="atualizarPlacar()" />
-</div>
-
-<div class="linha">
-<span>Modo:</span>
-<button id="mJogar" class="ativo" onclick="escolherModo('jogar')">Jogar</button>
-<button id="mSimular" onclick="escolherModo('simular')">CPU x CPU</button>
-</div>
-
-<div class="linha">
-<span>CPU:</span>
-<button id="bFacil" onclick="escolherDificuldade('facil')">Fácil</button>
-<button id="bMedio" class="ativo" onclick="escolherDificuldade('medio')">Médio</button>
-<button id="bDificil" onclick="escolherDificuldade('dificil')">Difícil</button>
-</div>
-
-<div class="linha">
+<div id="menu" class="painel">
+<h2>Menu</h2>
+<input id="nome1" value="VOCÊ" maxlength="14"><input id="nome2" value="CPU" maxlength="14"><br>
+<span>Dificuldade:</span>
+<select id="dif"><option value="2.6">Fácil</option><option value="4.2" selected>Médio</option><option value="6.2">Difícil</option></select>
 <span>Gols:</span>
-<button id="g1" onclick="escolherMeta(1)">1</button>
-<button id="g3" onclick="escolherMeta(3)">3</button>
-<button id="g5" class="ativo" onclick="escolherMeta(5)">5</button>
-<button id="bPausa" class="pausa" onclick="alternarPausa()">Pausar</button>
+<select id="meta"><option value="1">1</option><option value="3">3</option><option value="5" selected>5</option></select><br>
+<button class="prim" onclick="iniciar('jogar')">Jogar</button>
+<button onclick="iniciar('cpu')">CPU x CPU</button>
+<button onclick="iniciarPen()">Disputa de pênaltis</button>
+<div class="skins" id="infoSkins"></div>
+<div id="listaSkins"></div>
 </div>
 
-<div class="placas">
-<div>GOL DE PLACA</div><div>DEV: LUIZ_PLAYER</div><div>GOL DE PLACA</div><div>DEV: LUIZ_PLAYER</div><div>GOL DE PLACA</div>
+<div id="jogo" class="oculto">
+<div id="placar"></div>
+<div id="contagem"></div>
+<canvas id="cv" width="920" height="640"></canvas>
+<div id="status"></div>
+<div id="botoesJogo">
+<button id="bPausa" onclick="pausar()">Pausar</button>
+<span id="velBox" class="oculto">Velocidade: <button onclick="vel(1)">1x</button><button onclick="vel(2)">2x</button><button onclick="vel(4)">4x</button></span>
+<button onclick="sair()">Sair</button>
 </div>
-<div id="caixa">
-<canvas id="game" width="920" height="640"></canvas>
-<div id="telaPausa" class="cobertura">
-<div class="titulo">Jogo pausado</div>
-<button onclick="alternarPausa()">Continuar</button>
+<div id="penBox" class="painel oculto">
+<div id="penMsg"></div>
+<div id="penChute">
+<p>Toque no gol pra escolher o canto. Força:</p>
+<button onclick="forca(1)">Fraco</button><button onclick="forca(2)">Médio</button><button onclick="forca(3)">Forte</button>
+<br><button class="prim" onclick="cobrar()">COBRAR</button>
 </div>
-<div id="fim" class="cobertura">
-<div id="msgFim" class="titulo"></div>
-<div id="placarFim" class="sub"></div>
-<button onclick="novaPartida()">Jogar de novo</button>
+<div id="penGol" class="oculto">
+<p>Escolha pra onde o goleiro pula:</p>
+<button onclick="defender(0)">Esquerda</button><button onclick="defender(1)">Centro</button><button onclick="defender(2)">Direita</button>
 </div>
 </div>
-<div class="placas" style="margin-top:8px">
-<div>DEV: LUIZ_PLAYER</div><div>GOL DE PLACA</div><div>DEV: LUIZ_PLAYER</div><div>GOL DE PLACA</div><div>DEV: LUIZ_PLAYER</div>
 </div>
-<p class="dica" id="dica"></p>
 
 <script>
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
-const CAMPO_W = 800;
-const CAMPO_H = 500;
-const OFF_X = 60;
-const OFF_Y = 70;
-const placarEl = document.getElementById("placar");
-
-let meta = 5;
-let modo = "jogar";
-let pausado = false;
-let acabou = false;
-let golsJogador = 0;
-let golsCpu = 0;
-let aguardandoGol = false;
-let tempoContagem = 3;
-
-const torcida = [];
-const cores = ["#ef4444", "#3b82f6", "#fbbf24", "#f9fafb", "#22c55e", "#a855f7", "#f97316"];
-for (let i = 0; i < 520; i++) {
-torcida.push({ x: Math.random(), y: Math.random(), cor: cores[Math.floor(Math.random() * cores.length)], fase: Math.random() * 6.28 });
-}
-let festa = 0;
-
-const golAltura = 140;
-const golTopo = (CAMPO_H - golAltura) / 2;
-
-const niveis = {
-facil: { vel: 2.6, folga: 40, reacao: 0.55 },
-medio: { vel: 4.2, folga: 10, reacao: 0.9 },
-dificil: { vel: 6.2, folga: 2, reacao: 1 }
-};
-let nivel = "medio";
-
-const jogador = { x: 60, y: CAMPO_H / 2, r: 18, cor: "#3b82f6", lado: "esq" };
-const cpu = { x: CAMPO_W - 60, y: CAMPO_H / 2, r: 18, cor: "#ef4444", lado: "dir" };
-const bola = { x: CAMPO_W / 2, y: CAMPO_H / 2, r: 11, vx: 5, vy: 3 };
-
-function nomeJogador() {
-return document.getElementById("nomeJogador").value.trim() || "VOCÊ";
-}
-
-function nomeCpu() {
-return document.getElementById("nomeCpu").value.trim() || "CPU";
-}
-
-function marcar(ids, ativo) {
-ids.forEach(function (id) {
-document.getElementById(id).className = id === ativo ? "ativo" : "";
-});
-}
-
-function escolherDificuldade(n) {
-nivel = n;
-marcar(["bFacil", "bMedio", "bDificil"], { facil: "bFacil", medio: "bMedio", dificil: "bDificil" }[n]);
-novaPartida();
-}
-
-function escolherMeta(n) {
-meta = n;
-marcar(["g1", "g3", "g5"], "g" + n);
-novaPartida();
-}
-
-function escolherModo(m) {
-modo = m;
-marcar(["mJogar", "mSimular"], m === "jogar" ? "mJogar" : "mSimular");
-const inputJ = document.getElementById("nomeJogador");
-const inputC = document.getElementById("nomeCpu");
-if (m === "simular") {
-if (inputJ.value === "VOCÊ") inputJ.value = "CPU 1";
-if (inputC.value === "CPU") inputC.value = "CPU 2";
-document.getElementById("dica").textContent = "Modo simulação: só assista. As duas CPUs jogam no nível escolhido.";
-} else {
-if (inputJ.value === "CPU 1") inputJ.value = "VOCÊ";
-if (inputC.value === "CPU 2") inputC.value = "CPU";
-document.getElementById("dica").textContent = "Mova o mouse, toque na tela ou use W / S.";
-}
-novaPartida();
-}
-
-function alternarPausa() {
-if (acabou || aguardandoGol) return;
-pausado = !pausado;
-document.getElementById("telaPausa").classList.toggle("ativo", pausado);
-document.getElementById("bPausa").textContent = pausado ? "Continuar" : "Pausar";
-}
-
-function iniciarContagem(direcao) {
-aguardandoGol = true;
-tempoContagem = 3;
-resetarBola(direcao);
-document.getElementById("dica").textContent = "Recomeçando em " + tempoContagem + "s...";
-
-const intervalo = setInterval(function() {
-tempoContagem--;
-if (tempoContagem > 0) {
-document.getElementById("dica").textContent = "Recomeçando em " + tempoContagem + "s...";
-} else {
-clearInterval(intervalo);
-document.getElementById("dica").textContent = "Bola rolando!";
-aguardandoGol = false;
-if (modo === "jogar") {
-document.getElementById("dica").textContent = "Mova o mouse, toque na tela ou use W / S.";
-}
-}
-}, 1000);
-}
-
-function novaPartida() {
-golsJogador = 0;
-golsCpu = 0;
-acabou = false;
-pausado = false;
-aguardandoGol = false;
-document.getElementById("telaPausa").classList.remove("ativo");
-document.getElementById("fim").classList.remove("ativo");
-document.getElementById("bPausa").textContent = "Pausar";
-jogador.y = CAMPO_H / 2;
-cpu.y = CAMPO_H / 2;
-atualizarPlacar();
-resetarBola(1);
-document.getElementById("dica").textContent = modo === "simular" ? "Modo simulação: só assista." : "Mova o mouse, toque na tela ou use W / S.";
-}
-
-function fimDeJogo() {
-acabou = true;
-const venceu = golsJogador >= meta;
-document.getElementById("msgFim").textContent = (venceu ? nomeJogador() : nomeCpu()) + " venceu!";
-document.getElementById("placarFim").textContent = nomeJogador() + " " + golsJogador + " x " + golsCpu + " " + nomeCpu();
-document.getElementById("fim").classList.add("ativo");
-}
-
-const teclas = {};
-window.addEventListener("keydown", function (e) {
-if (e.target.tagName === "INPUT") return;
-teclas[e.key.toLowerCase()] = true;
-if (e.key === " " || e.key.toLowerCase() === "p") alternarPausa();
-});
-window.addEventListener("keyup", function (e) { teclas[e.key.toLowerCase()] = false; });
-
-function moverParaPosicao(clientY) {
-if (modo !== "jogar" || pausado || aguardandoGol) return;
-const rect = canvas.getBoundingClientRect();
-const escalaY = canvas.height / rect.height;
-jogador.y = (clientY - rect.top) * escalaY - OFF_Y;
-}
-
-canvas.addEventListener("mousemove", function (e) { moverParaPosicao(e.clientY); });
-canvas.addEventListener("touchmove", function (e) {
-e.preventDefault();
-moverParaPosicao(e.touches[0].clientY);
-}, { passive: false });
-
-function atualizarPlacar() {
-placarEl.textContent = nomeJogador() + " " + golsJogador + " x " + golsCpu + " " + nomeCpu();
-}
-
-function resetarBola(direcao) {
-bola.x = CAMPO_W / 2;
-bola.y = CAMPO_H / 2;
-bola.vx = 5 * direcao;
-bola.vy = Math.random() * 6 - 3;
-}
-
-function checarColisao(p) {
-const dx = bola.x - p.x;
-const dy = bola.y - p.y;
-const dist = Math.hypot(dx, dy);
-if (dist < bola.r + p.r) {
-const angulo = Math.atan2(dy, dx);
-const velocidade = Math.min(Math.hypot(bola.vx, bola.vy) + 0.6, 11);
-bola.vx = Math.cos(angulo) * velocidade;
-bola.vy = Math.sin(angulo) * velocidade;
-bola.x = p.x + Math.cos(angulo) * (p.r + bola.r + 1);
-bola.y = p.y + Math.sin(angulo) * (p.r + bola.r + 1);
-}
-}
-
-function moverIA(p) {
-const cfg = niveis[nivel];
-const vindoPraMim = p.lado === "dir" ? bola.vx > 0 : bola.vx < 0;
-let alvo = bola.y;
-if (nivel === "dificil" && vindoPraMim) {
-const tempo = Math.abs((p.x - bola.x) / bola.vx);
-let previsto = bola.y + bola.vy * tempo;
-const altura = CAMPO_H;
-previsto = Math.abs(previsto) % (2 * altura);
-if (previsto > altura) previsto = 2 * altura - previsto;
-alvo = previsto;
-}
-if (nivel === "facil" && !vindoPraMim) {
-alvo = CAMPO_H / 2;
-}
-const vel = cfg.vel * cfg.reacao;
-if (p.y < alvo - cfg.folga) p.y += vel;
-if (p.y > alvo + cfg.folga) p.y -= vel;
-p.y = Math.max(p.r, Math.min(CAMPO_H - p.r, p.y));
-}
-
-function atualizar() {
-if (acabou || pausado || aguardandoGol) return;
-
-if (modo === "jogar") {
-if (teclas["w"] || teclas["arrowup"]) jogador.y -= 6;
-if (teclas["s"] || teclas["arrowdown"]) jogador.y += 6;
-jogador.y = Math.max(jogador.r, Math.min(CAMPO_H - jogador.r, jogador.y));
-} else {
-moverIA(jogador);
-}
-moverIA(cpu);
-
-bola.x += bola.vx;
-bola.y += bola.vy;
-
-jogador.y = Math.max(jogador.r, Math.min(CAMPO_H - jogador.r, jogador.y));
-if (bola.y - bola.r <= 0 || bola.y + bola.r >= canvas.height) {
-bola.vy *= -1;
-bola.y = Math.max(bola.r, Math.min(canvas.height - bola.r, bola.y));
-}
-
-const naAreaDoGol = bola.y > golTopo && bola.y < golTopo + golAltura;
-
-if (bola.x - bola.r <= 0) {
-if (naAreaDoGol) {
-golsCpu++;
-atualizarPlacar();
-festa = 120;
-if (golsCpu >= meta) {
-fimDeJogo();
-} else {
-iniciarContagem(1);
-}
-} else {
-bola.vx *= -1;
-bola.x = bola.r;
-}
-}
-
-if (bola.x + bola.r >= canvas.width) {
-if (naAreaDoGol) {
-golsJogador++;
-atualizarPlacar();
-festa = 120;
-if (golsJogador >= meta) {
-fimDeJogo();
-} else {
-iniciarContagem(-1);
-}
-} else {
-bola.vx *= -1;
-bola.x = canvas.width - bola.r;
-}
-}
-
-checarColisao(jogador);
-checarColisao(cpu);
-}
-
-function desenharEstadio() {
-const W = canvas.width;
-const H = canvas.height;
-const t = Date.now() / 1000;
-ctx.fillStyle = "#0b1220";
-ctx.fillRect(0, 0, W, H);
-
-const faixas = [
-{ x: 0, y: 0, w: W, h: 70 },
-{ x: 0, y: H - 70, w: W, h: 70 },
-{ x: 0, y: 70, w: 36, h: H - 140 },
-{ x: W - 36, y: 70, w: 36, h: H - 140 }
+"use strict";
+const cv=document.getElementById("cv");
+const ctx=cv.getContext("2d");
+const $=function(i){return document.getElementById(i)};
+const CW=800,CH=500,OX=60,OY=70,GA=140,GT=(CH-GA)/2,META_S=[0,10,20,30,40,50];
+const SKINS=[
+{n:"Branca",min:0,a:"#ffffff",b:"#ffffff"},
+{n:"Roxa",min:10,a:"#a855f7",b:"#a855f7"},
+{n:"Preta e branca",min:20,a:"#111111",b:"#ffffff"},
+{n:"Verde e amarela",min:30,a:"#16a34a",b:"#facc15"},
+{n:"Azul e amarela",min:40,a:"#2563eb",b:"#facc15"},
+{n:"Vermelha e preta",min:50,a:"#dc2626",b:"#111111"}
 ];
-faixas.forEach(function (f) {
-ctx.fillStyle = "#1f2937";
-ctx.fillRect(f.x, f.y, f.w, f.h);
-});
+let totalGols=parseInt(localStorage.getItem("gp_gols")||"0");
+let skinSel=parseInt(localStorage.getItem("gp_skin")||"0");
+let modo="menu",pausado=false,acabou=false,velo=1,contando=false,rodando=false;
+let g1=0,g2=0,meta=5,dif=4.2;
+let nomeA="VOCÊ",nomeB="CPU";
+const P={x:60,y:CH/2,r:18,lado:0},C={x:CW-60,y:CH/2,r:18,lado:1},B={x:CW/2,y:CH/2,r:11,vx:5,vy:3};
+const torcida=[];
+const cores=["#ef4444","#3b82f6","#fbbf24","#f9fafb","#22c55e","#a855f7","#f97316"];
+for(let i=0;i<500;i++)torcida.push({x:Math.random(),y:Math.random(),c:cores[Math.floor(Math.random()*cores.length)],f:Math.random()*6.28});
+let festa=0;
+const teclas={};
 
-faixas.forEach(function (f, idx) {
-const qtd = Math.floor(torcida.length / 4);
-for (let i = idx * qtd; i < (idx + 1) * qtd; i++) {
-const c = torcida[i];
-const pulo = festa > 0 ? Math.sin(t * 14 + c.fase) * 4 : Math.sin(t * 2 + c.fase) * 0.8;
-const px = f.x + 4 + c.x * (f.w - 8);
-const py = f.y + 5 + c.y * (f.h - 10) + pulo;
-ctx.beginPath();
-ctx.arc(px, py, 3.2, 0, Math.PI * 2);
-ctx.fillStyle = c.cor;
-ctx.fill();
+function salvar(){localStorage.setItem("gp_gols",totalGols);localStorage.setItem("gp_skin",skinSel)}
+function skinsUI(){
+let prox=null;
+SKINS.forEach(function(s){if(totalGols<s.min&&!prox)prox=s});
+$("infoSkins").textContent="Gols marcados no total: "+totalGols+(prox?" | Próxima skin: "+prox.n+" com "+prox.min+" gols":" | Todas as skins liberadas!");
+const box=$("listaSkins");
+box.innerHTML="";
+SKINS.forEach(function(s,i){
+if(totalGols>=s.min){
+const b=document.createElement("button");
+b.textContent=s.n;
+b.className=i===skinSel?"ativo":"";
+b.onclick=function(){skinSel=i;salvar();skinsUI()};
+box.appendChild(b);
 }
 });
-
-ctx.fillStyle = "rgba(251,191,36,0.9)";
-ctx.font = "bold 13px sans-serif";
-ctx.textAlign = "center";
-ctx.fillText("GOL DE PLACA", W / 2, 14);
-ctx.fillText("GOL DE PLACA", W / 2, H - 5);
-
-const luzes = [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]];
-luzes.forEach(function (l) {
-const g = ctx.createRadialGradient(l[0], l[1], 2, l[0], l[1], 90);
-g.addColorStop(0, "rgba(255,255,230,0.55)");
-g.addColorStop(1, "rgba(255,255,230,0)");
-ctx.fillStyle = g;
-ctx.fillRect(l[0] - 90, l[1] - 90, 180, 180);
-ctx.beginPath();
-ctx.arc(l[0], l[1], 5, 0, Math.PI * 2);
-ctx.fillStyle = "#fffbe6";
-ctx.fill();
+}
+function mostrarMenu(){
+$("menu").classList.remove("oculto");
+$("jogo").classList.add("oculto");
+skinsUI();
+}
+function abrirJogo(){
+$("menu").classList.add("oculto");
+$("jogo").classList.remove("oculto");
+}
+function sair(){modo="menu";rodando=false;contando=false;mostrarMenu()}
+function nomes(){
+nomeA=$("nome1").value.trim()||"VOCÊ";
+nomeB=$("nome2").value.trim()||"CPU";
+dif=parseFloat($("dif").value);
+meta=parseInt($("meta").value);
+}
+function placar(){$("placar").textContent=nomeA+" "+g1+" x "+g2+" "+nomeB}
+function status(t){$("status").textContent=t}
+function iniciar(m){
+nomes();
+if(m==="cpu"){if(nomeA==="VOCÊ")nomeA="CPU 1";if(nomeB==="CPU")nomeB="CPU 2"}
+modo=m;g1=0;g2=0;acabou=false;pausado=false;velo=1;
+P.y=CH/2;C.y=CH/2;
+abrirJogo();
+$("penBox").classList.add("oculto");
+$("velBox").classList.toggle("oculto",m!=="cpu");
+$("bPausa").classList.remove("oculto");
+placar();status(m==="cpu"?"Assistindo CPU x CPU":"Mova o mouse, arraste o dedo ou use W e S");
+resetBola(1);
+comecarContagem();
+if(!rodando){rodando=true;requestAnimationFrame(loop)}
+}
+function vel(v){velo=v}
+function pausar(){
+if(acabou||contando)return;
+pausado=!pausado;
+$("bPausa").textContent=pausado?"Continuar":"Pausar";
+}
+function resetBola(d){B.x=CW/2;B.y=CH/2;B.vx=5*d;B.vy=Math.random()*6-3}
+function comecarContagem(){
+contando=true;
+let n=3;
+$("contagem").textContent=n;
+const iv=setInterval(function(){
+n--;
+if(n>0){$("contagem").textContent=n}
+else{clearInterval(iv);$("contagem").textContent="";contando=false}
+},1000);
+}
+function colisao(p){
+const dx=B.x-p.x,dy=B.y-p.y,d=Math.hypot(dx,dy);
+if(d<B.r+p.r){
+const a=Math.atan2(dy,dx);
+const v=Math.min(Math.hypot(B.vx,B.vy)+0.6,11);
+B.vx=Math.cos(a)*v;B.vy=Math.sin(a)*v;
+B.x=p.x+Math.cos(a)*(p.r+B.r+1);B.y=p.y+Math.sin(a)*(p.r+B.r+1);
+}
+}
+function ia(p){
+const vindo=p.lado===1?B.vx>0:B.vx<0;
+let alvo=B.y;
+if(dif>6&&vindo){
+const t=Math.abs((p.x-B.x)/B.vx);
+let pr=B.y+B.vy*t;
+pr=Math.abs(pr)%(2*CH);
+if(pr>CH)pr=2*CH-pr;
+alvo=pr;
+}
+if(dif<3&&!vindo)alvo=CH/2;
+const folga=dif<3?40:dif<5?10:2;
+const v=dif*(dif<3?0.55:dif<5?0.9:1);
+if(p.y<alvo-folga)p.y+=v;
+if(p.y>alvo+folga)p.y-=v;
+p.y=Math.max(p.r,Math.min(CH-p.r,p.y));
+}
+function gol(lado){
+festa=120;
+if(lado==="jogador"){g1++;if(modo==="jogar"){totalGols++;salvar()}}else g2++;
+placar();
+resetBola(lado==="jogador"?-1:1);
+if(g1>=meta||g2>=meta){
+acabou=true;
+status((g1>=meta?nomeA:nomeB)+" venceu! Toque em Sair pra voltar ao menu.");
+}else comecarContagem();
+}
+function passo(){
+if(modo==="jogar"){
+if(teclas.w||teclas.arrowup)P.y-=6;
+if(teclas.s||teclas.arrowdown)P.y+=6;
+P.y=Math.max(P.r,Math.min(CH-P.r,P.y));
+}else ia(P);
+ia(C);
+B.x+=B.vx;B.y+=B.vy;
+if(B.y-B.r<=0||B.y+B.r>=CH){B.vy*=-1;B.y=Math.max(B.r,Math.min(CH-B.r,B.y))}
+const na=B.y>GT&&B.y<GT+GA;
+if(B.x-B.r<=0){if(na)gol("cpu");else{B.vx*=-1;B.x=B.r}}
+if(B.x+B.r>=CW){if(na)gol("jogador");else{B.vx*=-1;B.x=CW-B.r}}
+colisao(P);colisao(C);
+}
+function estadio(){
+const W=cv.width,H=cv.height,t=Date.now()/1000;
+ctx.fillStyle="#0b1220";ctx.fillRect(0,0,W,H);
+ctx.fillStyle="#1f2937";
+ctx.fillRect(0,0,W,OY-8);ctx.fillRect(0,OY+CH+8,W,H-OY-CH-8);
+ctx.fillRect(0,0,OX-8,H);ctx.fillRect(OX+CW+8,0,W-OX-CW-8,H);
+for(let i=0;i<torcida.length;i++){
+const c=torcida[i];
+const pulo=festa>0?Math.sin(t*14+c.f)*4:Math.sin(t*2+c.f)*0.8;
+let px=c.x*W,py=c.y*H+pulo;
+if(px>OX-8&&px<OX+CW+8&&py>OY-8&&py<OY+CH+8){py=py<H/2?py*0.4:H-(H-py)*0.4;}
+ctx.beginPath();ctx.arc(px,py,3,0,6.28);ctx.fillStyle=c.c;ctx.fill();
+}
+ctx.fillStyle="#fbbf24";ctx.font="bold 13px sans-serif";ctx.textAlign="center";
+ctx.fillText("GOL DE PLACA  |  DEV: LUIZ_PLAYER",W/2,16);
+ctx.fillText("GOL DE PLACA  |  DEV: LUIZ_PLAYER",W/2,H-6);
+const luz=[[10,10],[W-10,10],[10,H-10],[W-10,H-10]];
+luz.forEach(function(l){
+const g=ctx.createRadialGradient(l[0],l[1],2,l[0],l[1],90);
+g.addColorStop(0,"rgba(255,255,230,0.55)");g.addColorStop(1,"rgba(255,255,230,0)");
+ctx.fillStyle=g;ctx.fillRect(l[0]-90,l[1]-90,180,180);
 });
-
-const gramaX = 36;
-const gramaY = 70;
-const gramaW = W - 72;
-const gramaH = H - 140;
-for (let i = 0; i < 12; i++) {
-ctx.fillStyle = i % 2 === 0 ? "#15803d" : "#16a34a";
-ctx.fillRect(gramaX + (gramaW / 12) * i, gramaY, gramaW / 12 + 1, gramaH);
+for(let i=0;i<12;i++){
+ctx.fillStyle=i%2?"#16a34a":"#15803d";
+ctx.fillRect(OX+(CW/12)*i,OY,CW/12+1,CH);
 }
-if (festa > 0) festa--;
+if(festa>0)festa--;
 }
-
-function desenharCampo() {
-ctx.clearRect(0, 0, canvas.width, canvas.height);
-desenharEstadio();
-ctx.strokeStyle = "rgba(255,255,255,0.6)";
-ctx.lineWidth = 3;
-
-ctx.beginPath();
-ctx.moveTo(canvas.width / 2, 0);
-ctx.lineTo(canvas.width / 2, canvas.height);
-ctx.stroke();
-
-ctx.beginPath();
-ctx.arc(canvas.width / 2, canvas.height / 2, 60, 0, Math.PI * 2);
-ctx.stroke();
-
-ctx.fillStyle = "rgba(255,255,255,0.25)";
-ctx.fillRect(0, golTopo, 12, golAltura);
-ctx.fillRect(canvas.width - 12, golTopo, 12, golAltura);
+function circ(x,y,r,cor){
+ctx.beginPath();ctx.arc(x,y,r,0,6.28);ctx.fillStyle=cor;ctx.fill();
+ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke();
 }
-
-function desenharCirculo(obj, borda) {
-ctx.beginPath();
-ctx.arc(obj.x, obj.y, obj.r, 0, Math.PI * 2);
-ctx.fillStyle = obj.cor;
-ctx.fill();
-if (borda) {
-ctx.lineWidth = 2;
-ctx.strokeStyle = borda;
-ctx.stroke();
+function desenharPartida(){
+estadio();
+ctx.save();ctx.translate(OX,OY);
+ctx.strokeStyle="rgba(255,255,255,0.7)";ctx.lineWidth=3;
+ctx.strokeRect(0,0,CW,CH);
+ctx.beginPath();ctx.moveTo(CW/2,0);ctx.lineTo(CW/2,CH);ctx.stroke();
+ctx.beginPath();ctx.arc(CW/2,CH/2,60,0,6.28);ctx.stroke();
+ctx.fillStyle="rgba(255,255,255,0.3)";
+ctx.fillRect(0,GT,12,GA);ctx.fillRect(CW-12,GT,12,GA);
+circ(P.x,P.y,P.r,"#3b82f6");circ(C.x,C.y,C.r,"#ef4444");
+const s=SKINS[skinSel];
+ctx.beginPath();ctx.arc(B.x,B.y,B.r,0,6.28);ctx.fillStyle=s.a;ctx.fill();
+if(s.a!==s.b){ctx.beginPath();ctx.arc(B.x,B.y,B.r,-0.8,2.3);ctx.lineTo(B.x,B.y);ctx.fillStyle=s.b;ctx.fill()}
+ctx.lineWidth=2;ctx.strokeStyle="#111827";ctx.beginPath();ctx.arc(B.x,B.y,B.r,0,6.28);ctx.stroke();
+ctx.restore();
 }
+function loop(){
+if(modo==="jogar"||modo==="cpu"){
+if(!pausado&&!acabou&&!contando){
+const n=modo==="cpu"?velo:1;
+for(let i=0;i<n&&!acabou&&!contando;i++)passo();
 }
-
-function loop() {
-atualizar();
-desenharCampo();
-desenharCirculo(jogador, "#ffffff");
-desenharCirculo(cpu, "#ffffff");
-desenharCirculo({ x: bola.x, y: bola.y, r: bola.r, cor: "#ffffff" }, "#111827");
-requestAnimationFrame(loop);
+desenharPartida();
+}else if(modo==="pen"){
+desenharPen();
 }
+if(modo!=="menu")requestAnimationFrame(loop);else rodando=false;
+}
+document.addEventListener("keydown",function(e){
+if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;
+teclas[e.key.toLowerCase()]=true;
+if(e.key===" ")pausar();
+});
+document.addEventListener("keyup",function(e){teclas[e.key.toLowerCase()]=false});
+function moverY(cy){
+if(modo!=="jogar"||pausado)return;
+const r=cv.getBoundingClientRect();
+const y=(cy-r.top)*(cv.height/r.height)-OY;
+P.y=Math.max(P.r,Math.min(CH-P.r,y));
+}
+cv.addEventListener("mousemove",function(e){moverY(e.clientY)});
+cv.addEventListener("touchmove",function(e){e.preventDefault();moverY(e.touches[0].clientY)},{passive:false});
 
-document.getElementById("dica").textContent = "Mova o mouse, toque na tela ou use W / S.";
-atualizarPlacar();
-loop();
+let pen=null;
+function iniciarPen(){
+nomes();
+modo="pen";acabou=false;
+pen={g:[0,0],t:[0,0],vez:0,canto:-1,f:2,fase:"chute",sub:false,anim:0,res:"",bx:460,by:560,alvoX:460,alvoY:200,gx:460,gy:0};
+abrirJogo();
+$("velBox").classList.add("oculto");
+$("bPausa").classList.add("oculto");
+$("penBox").classList.remove("oculto");
+$("contagem").textContent="";
+penPreparar();
+if(!rodando){rodando=true;requestAnimationFrame(loop)}
+}
+function penPlacar(){$("placar").textContent=nomeA+" "+pen.g[0]+" x "+pen.g[1]+" "+nomeB}
+function penPreparar(){
+pen.canto=-1;pen.f=2;pen.anim=0;pen.res="";
+pen.bx=460;pen.by=560;
+const quem=pen.vez===0?nomeA:nomeB;
+penPlacar();
+if(pen.vez===0){
+pen.fase="chute";
+$("penChute").classList.remove("oculto");$("penGol").classList.add("oculto");
+$("penMsg").textContent=quem+" vai cobrar. Toque no gol e escolha a força.";
+}else{
+pen.fase="defesa";
+$("penChute").classList.add("oculto");$("penGol").classList.remove("oculto");
+$("penMsg").textContent=quem+" vai cobrar. Escolha pra onde o goleiro pula.";
+}
+status("");
+}
+function forca(f){if(pen&&pen.fase==="chute")pen.f=f}
+cv.addEventListener("click",function(e){
+if(modo!=="pen"||!pen||pen.fase!=="chute")return;
+const r=cv.getBoundingClientRect();
+const x=(e.clientX-r.left)*(cv.width/r.width);
+if(x<300)pen.canto=0;else if(x<620)pen.canto=1;else pen.canto=2;
+});
+function cobrar(){
+if(!pen||pen.fase!=="chute")return;
+if(pen.canto<0){status("Toque no gol pra escolher o canto.");return}
+pen.fase="animando";
+const defesa=Math.floor(Math.random()*3);
+pen.defesa=defesa;
+resolver(pen.canto,defesa,pen.f);
+}
+function defender(d){
+if(!pen||pen.fase!=="defesa")return;
+pen.fase="animando";
+const canto=Math.floor(Math.random()*3);
+pen.canto=canto;
+resolver(canto,d,2);
+}
+function resolver(canto,defesa,f){
+pen.defesa=defesa;
+let golFez=true;
+if(canto===defesa){
+const chanceGol=f===3?0.4:f===2?0.25:0.1;
+golFez=Math.random()<chanceGol;
+}
+if(Math.random()<0.08&&f===3)golFez=false;
+pen.res=golFez?"GOL":"DEFENDEU";
+pen.alvoX=[340,460,580][canto];
+pen.alvoY=golFez?150:190;
+pen.anim=1;
+$("penChute").classList.add("oculto");$("penGol").classList.add("oculto");
+setTimeout(function(){
+if(golFez)pen.g[pen.vez]++;
+pen.t[pen.vez]++;
+penPlacar();
+status(golFez?"GOOOL!":"Defendeu!");
+setTimeout(proxima,1600);
+},900);
+}
+function proxima(){
+const a=pen.g[0],b=pen.g[1],ta=pen.t[0],tb=pen.t[1];
+let fim=false;
+if(!pen.sub){
+if(a>b+(5-tb)||b>a+(5-ta))fim=true;
+if(ta>=5&&tb>=5){if(a!==b)fim=true;else pen.sub=true}
+}else if(ta===tb&&a!==b)fim=true;
+if(fim){
+acabou=true;
+const v=a>b?nomeA:nomeB;
+$("penMsg").textContent=v+" venceu a disputa por "+Math.max(a,b)+" a "+Math.min(a,b)+"!";
+status("Fim da disputa. Toque em Sair.");
+return;
+}
+pen.vez=ta<=tb?0:1;
+if(ta===tb)pen.vez=0;
+penPreparar();
+}
+function desenharPen(){
+if(!pen)return;
+const W=cv.width,H=cv.height;
+ctx.fillStyle="#0b1220";ctx.fillRect(0,0,W,H);
+const g=ctx.createLinearGradient(0,0,0,300);g.addColorStop(0,"#1e3a5f");g.addColorStop(1,"#0b1220");
+ctx.fillStyle=g;ctx.fillRect(0,0,W,300);
+for(let i=0;i<260;i++){const c=torcida[i%torcida.length];ctx.beginPath();ctx.arc(c.x*W,c.y*150+10,3,0,6.28);ctx.fillStyle=c.c;ctx.fill()}
+ctx.fillStyle="#15803d";ctx.fillRect(0,260,W,H-260);
+for(let i=0;i<8;i++){ctx.fillStyle=i%2?"#16a34a":"#15803d";ctx.beginPath();ctx.moveTo(W/2-40-i*0,260+i*48);ctx.lineTo(W/2+40,260+i*48);ctx.lineTo(W,260+(i+1)*48);ctx.lineTo(0,260+(i+1)*48);ctx.closePath();ctx.globalAlpha=0.15;ctx.fill();ctx.globalAlpha=1}
+ctx.strokeStyle="#fff";ctx.lineWidth=8;
+ctx.beginPath();ctx.moveTo(240,260);ctx.lineTo(240,110);ctx.lineTo(680,110);ctx.lineTo(680,260);ctx.stroke();
+ctx.lineWidth=1;ctx.strokeStyle="rgba(255,255,255,0.35)";
+for(let x=250;x<680;x+=24){ctx.beginPath();ctx.moveTo(x,112);ctx.lineTo(x,260);ctx.stroke()}
+for(let y=125;y<260;y+=20){ctx.beginPath();ctx.moveTo(242,y);ctx.lineTo(678,y);ctx.stroke()}
+if(pen.fase==="chute"&&pen.canto>=0){
+ctx.fillStyle="rgba(251,191,36,0.35)";
+ctx.fillRect([240,393,537][pen.canto],112,[153,144,143][pen.canto],148);
+}
+let gx=460;
+if(pen.anim>0&&pen.defesa!==undefined){gx=[340,460,580][pen.defesa]}
+ctx.fillStyle="#fde047";ctx.fillRect(gx-22,170,44,90);
+ctx.beginPath();ctx.arc(gx,160,16,0,6.28);ctx.fillStyle="#fcd9b6";ctx.fill();
+ctx.strokeStyle="#fde047";ctx.lineWidth=7;
+ctx.beginPath();ctx.moveTo(gx-22,185);ctx.lineTo(gx-45,170);ctx.moveTo(gx+22,185);ctx.lineTo(gx+45,170);ctx.stroke();
+if(pen.anim>0){
+const k=Math.min(1,pen.anim);
+pen.bx+=(pen.alvoX-pen.bx)*0.12;pen.by+=(pen.alvoY-pen.by)*0.12;
+pen.anim+=0.02;
+}
+const s=SKINS[skinSel];
+const esc=Math.max(0.4,(pen.by-120)/440);
+ctx.beginPath();ctx.arc(pen.bx,pen.by,22*esc+4,0,6.28);ctx.fillStyle=s.a;ctx.fill();
+ctx.lineWidth=2;ctx.strokeStyle="#111";ctx.stroke();
+ctx.fillStyle="#fff";ctx.font="bold 22px Arial";ctx.textAlign="center";
+ctx.fillText("DISPUTA DE PÊNALTIS",W/2,40);
+if(pen.res){ctx.fillStyle=pen.res==="GOL"?"#22c55e":"#f87171";ctx.font="bold 56px Arial";ctx.fillText(pen.res==="GOL"?"GOOOL!":"DEFENDEU!",W/2,420)}
+ctx.fillStyle="#fbbf24";ctx.font="bold 13px sans-serif";
+ctx.fillText("GOL DE PLACA  |  DEV: LUIZ_PLAYER",W/2,H-10);
+}
+mostrarMenu();
 </script>
 </body>
 </html>
