@@ -30,6 +30,7 @@ canvas{width:min(96vw,800px);display:block;margin:6px auto;border:3px solid #fff
 .bar{background:#0b1220;border-radius:10px;height:16px;margin:8px 0}.bar div{background:linear-gradient(90deg,#24e58b,#22d3ee);height:16px;border-radius:10px}
 #nvs{max-height:340px;overflow-y:auto}.msg{color:#ffdf77;min-height:24px;margin:6px}
 .gr3{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+@keyframes tr{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg) scale(1.12)}75%{transform:rotate(14deg) scale(1.12)}}
 </style></head><body>
 
 <div id="menu" class="tela">
@@ -40,19 +41,21 @@ canvas{width:min(96vw,800px);display:block;margin:6px auto;border:3px solid #fff
 <select id="meta"><option value="1">1 gol</option><option value="3">3 gols</option><option value="5" selected>5 gols</option></select></div>
 <div class="grid"><button class="p" onclick="iniciar('jogar')">▶ Jogar</button><button onclick="iniciar('cpu')">🤖 CPU x CPU</button>
 <button id="bPen" onclick="iniPen()">🥅 Pênaltis</button><button class="v" onclick="abrir('passe')">🎟 Passe</button>
-<button class="o" onclick="abrir('loja')">🛒 Loja</button><button onclick="abrir('config')">⚙ Config</button></div>
+<button class="o" onclick="abrir('loja')">🛒 Loja</button><button onclick="abrir('config')">⚙ Config</button>
+<button onclick="abrir('conq')" style="grid-column:span 2">🏆 Conquistas</button></div>
 <p class="msg" id="mM"></p></div>
 
 <div id="jogo" class="tela oculto">
 <div id="pl"></div><div id="ct"></div>
 <canvas id="cv" width="800" height="500"></canvas><div id="st"></div>
 <div id="bj"><button id="bPa" onclick="pausar()">Pausar</button><span id="vb" class="oculto"><button onclick="velo=1">1x</button><button onclick="velo=2">2x</button><button onclick="velo=4">4x</button></span><button onclick="sair()">Sair</button></div>
+<div id="apUI" class="card oculto"><div id="apm">Aposte moedas nesta partida:</div><button onclick="apostar(10)">10</button><button onclick="apostar(25)">25</button><button onclick="apostar(50)">50</button><button onclick="apostar(0)">Sem aposta</button></div>
 <div id="penUI" class="card oculto"><div id="pm"></div>
 <button onclick="pc(0)">⬅ Esquerda</button><button onclick="pc(1)">⬆ Centro</button><button onclick="pc(2)">Direita ➡</button>
 <div id="forca"><button onclick="pen.f=1">Fraco</button><button onclick="pen.f=2">Médio</button><button onclick="pen.f=3">Forte</button><br><button class="p" onclick="cobrar()">COBRAR</button></div></div></div>
 
 <div id="loja" class="tela oculto"><h2>🛒 Loja</h2><div id="lm" style="font-size:20px;color:#fbbf24"></div>
-<div class="chips"><button id="tj" onclick="aba('jog')">Jogador</button><button id="tb" onclick="aba('bola')">Bola</button><button id="te" onclick="aba('est')">Cenário</button><button id="tg" onclick="aba('gk')">Goleiro</button></div>
+<div class="chips"><button id="tj" onclick="aba('jog')">Jogador</button><button id="tb" onclick="aba('bola')">Bola</button><button id="te" onclick="aba('est')">Cenário</button><button id="tg" onclick="aba('gk')">Goleiro</button><button id="tt" onclick="aba('tem')">Temporada</button><button id="td" onclick="aba('dia')">Diárias</button><button id="tu" onclick="aba('uti')">Utilidades</button></div>
 <div id="lg" class="card"></div><div id="lmsg" class="msg"></div><button onclick="abrir('menu')">Voltar</button></div>
 
 <div id="passe" class="tela oculto"><h2 id="pt">Passe</h2><div id="ptm" style="color:#fbbf24"></div><div id="pxp"></div>
@@ -70,6 +73,8 @@ canvas{width:min(96vw,800px);display:block;margin:6px auto;border:3px solid #fff
 <button onclick="desativarDev()">Desativar modo dev</button></div><div id="dm" class="msg"></div></div>
 <button onclick="abrir('menu')">Voltar</button></div>
 
+<div id="conq" class="tela oculto"><h2>🏆 Conquistas</h2><div id="cq" class="card"></div><button onclick="abrir('menu')">Voltar</button></div>
+
 <script>
 "use strict";
 const $=i=>document.getElementById(i);
@@ -82,8 +87,8 @@ const CAT={
 cor:[["Azul","#3b82f6",0],["Vermelho","#dc2626",30],["Laranja","#f97316",30],["Roxo","#a855f7",30],["Rosa","#ec4899",30],["Verde","#16a34a",30]],
 forma:[["Redondo","r",0],["Quadrado","q",60],["Estrela","e",60],["Hexágono","x",60]],
 bola:[["Branca","#fff","#fff",0],["Roxa","#a855f7","#a855f7",40],["Fogo","#f97316","#dc2626",80],["Ouro","#facc15","#b45309",120],["Galáxia","#4c1d95","#22d3ee",150]],
-est:[{n:"Clássico",f:"#0b1220",a:"#16a34a",b:"#15803d",l:"#ffffffb0",p:0},{n:"Moderno",f:"#0f172a",a:"#0e7490",b:"#155e75",l:"#fff",p:80},{n:"Noturno",f:"#020617",a:"#14532d",b:"#052e16",l:"#ffffffcc",p:80}],
-gk:[["Padrão","#fde047","pad",0],["Ninja","#1f2937","nin",80],["Robô","#94a3b8","rob",80]]};
+est:[{n:"Clássico",f:"#0b1220",a:"#16a34a",b:"#15803d",l:"#ffffffb0",p:0},{n:"Moderno",f:"#0f172a",a:"#0e7490",b:"#155e75",l:"#fff",p:80},{n:"Noturno",f:"#020617",a:"#14532d",b:"#052e16",l:"#ffffffcc",p:80},{n:"Futurista",f:"#020617",a:"#312e81",b:"#1e1b4b",l:"#22d3ee",p:-1}],
+gk:[["Padrão","#fde047","pad",0],["Ninja","#1f2937","nin",80],["Robô","#94a3b8","rob",80],["Verdão","#15803d","ver",-1],["Timão","#111827","tim",-1]]};
 const TEMP=[
 {n:"Era Egípcia",cor:["Azul Lápis","#1d4ed8"],bola:["Escaravelho de Ouro","#facc15","#0e7490","esc"],gk:["Goleiro Faraó","#facc15","farao"],est:{id:"pir",n:"Pirâmide",f:"#431407",a:"#fcd34d",b:"#f59e0b",l:"#78350f"},jog:["Esfinge","esf"]},
 {n:"Temporada do Gelo",cor:["Gelo","#67e8f9"],bola:["Cristal","#e0f2fe","#0ea5e9"],gk:["Goleiro Yeti","#e2e8f0","yeti"],est:{id:"gelo",n:"Glacial",f:"#082f49",a:"#bae6fd",b:"#7dd3fc",l:"#0369a1"},jog:["Floco","flo"]},
@@ -91,17 +96,19 @@ const TEMP=[
 const T0=Date.UTC(2026,11,21);
 const MIS=[{id:"gols",t:"Marque 5 gols em partidas",m:5,x:100},{id:"gols2",t:"Marque 10 gols em partidas",m:10,x:150},{id:"vit",t:"Ganhe 1 partida",m:1,x:100},{id:"vit2",t:"Ganhe 3 partidas",m:3,x:150},{id:"dif",t:"Ganhe 1 partida no Médio ou Difícil",m:1,x:130},{id:"pen",t:"Marque 3 gols nos pênaltis",m:3,x:100},{id:"def",t:"Defenda 2 pênaltis",m:2,x:110},{id:"pvit",t:"Ganhe 1 disputa de pênaltis",m:1,x:120},{id:"jog",t:"Jogue 3 partidas",m:3,x:100},{id:"semsof",t:"Ganhe sem sofrer gol",m:1,x:140},{id:"ping",t:"Marque 5 pontos no ping-pong",m:5,x:100}];
 const PASSE=[];for(let i=0;i<50;i++){const n=i+1;let g={m:10+Math.floor(i/10)*5},p={m:20+Math.floor(i/10)*10};if(n==10)p={bola:1};if(n==20)p={gk:1};if(n==25)g={cor:1};if(n==30)p={jog:1};if(n==40)p={est:1};if(n==50){g={m:100};p={m:150}}PASSE.push({g,p})}
+[5,15,35,45].forEach(n=>{PASSE[n-1].g={cx:1}});PASSE[24].g={cor:1,cx:1};
+Object.assign(S,Object.assign({dd:-999,ds:0,dr:0,xpb:0,esc:0,bx:0,cof:0,cofd:null,cx:0,trs:0,trd:-999,cxi:{},cxu:{},apo:0,ach:{},sv:0,cpv:0,ult:[0,0]},S));
 const dia=()=>Math.floor((Date.now()-T0)/864e5),tIdx=()=>Math.max(0,Math.floor(dia()/7)),TT=()=>TEMP[tIdx()%TEMP.length];
 function atual(){const t=tIdx();if(S.temp!==t){S.temp=t;S.px=0;S.pre=false;S.rec=[];S.tsk={};S.uso={};S.dia=-1}
-const d=dia();if(S.dia!==d){S.dia=d;S.mis=MIS.map(m=>m.id).sort(()=>Math.random()-.5).slice(0,6).map(id=>({id,v:0,ok:false}))}save()}
-function ev(id,q){atual();S.mis.forEach(m=>{if(m.id!==id||m.ok)return;const d=MIS.find(x=>x.id===id);m.v=Math.min(d.m,m.v+q);if(m.v>=d.m){m.ok=true;if(!S.dev)S.px=Math.min(5000,S.px+d.x)}});save()}
+const d=dia();if(S.dia!==d||!S.mis.length){S.dia=d;S.mis=MIS.map(m=>m.id).sort(()=>Math.random()-.5).slice(0,6).map(id=>({id,v:0,ok:false}))}save()}
+function ev(id,q){atual();S.mis.forEach(m=>{if(m.id!==id||m.ok)return;const d=MIS.find(x=>x.id===id);m.v=Math.min(d.m,m.v+q);if(m.v>=d.m){m.ok=true;if(!S.dev)S.px=Math.min(5000,S.px+d.x*(S.xpb>Date.now()?2:1))}});save()}
 const nivel=()=>Math.min(50,Math.floor(S.px/100));
-function nomeR(r){const t=TT();return r.m?r.m+" moedas":r.cor?"Cor "+t.cor[0]:r.bola?"Bola "+t.bola[0]:r.gk?t.gk[0]:r.jog?"Jogador "+t.jog[0]:"Cenário "+t.est.n}
+function nomeR(r){const t=TT();return r.cx?"Caixa da temporada":r.m?r.m+" moedas":r.cor?"Cor "+t.cor[0]:r.bola?"Bola "+t.bola[0]:r.gk?t.gk[0]:r.jog?"Jogador "+t.jog[0]:"Cenário "+t.est.n}
 function resgatar(i,tr){atual();const k=tr+i;if(S.rec.includes(k))return;
 if(!S.dev&&i>=nivel()){$("pmsg").textContent="Suba de nível pra resgatar.";return}
 if(tr==="p"&&!S.pre&&!S.dev){$("pmsg").textContent="Compre o premium pra resgatar.";return}
-const r=PASSE[i][tr];S.rec.push(k);if(r.m)S.moedas+=r.m;else S.tsk[r.cor?"cor":r.bola?"bola":r.gk?"gk":r.jog?"jog":"est"]=true;
-$("pmsg").textContent=nomeR(r)+" resgatado!";save();rPasse()}
+const r=PASSE[i][tr];S.rec.push(k);if(r.m)S.moedas+=r.m;else if(!r.cx)S.tsk[r.cor?"cor":r.bola?"bola":r.gk?"gk":r.jog?"jog":"est"]=true;
+$("pmsg").textContent=nomeR(r)+" resgatado!";save();rPasse();if(r.cx)ganharCaixa(1)}
 function comprarPre(){if(S.pre)return;if(!S.dev&&S.moedas<300){$("pmsg").textContent="Você precisa de 300 moedas.";return}if(!S.dev)S.moedas-=300;S.pre=true;save();$("pmsg").textContent="Premium ativado!";rPasse()}
 function completar(){if(!S.dev)return;atual();S.px=5000;save();$("dm").textContent="Passe completo: nível 50."}
 function rPasse(){atual();const t=TT(),n=nivel(),fim=(tIdx()+1)*7*864e5+T0,s=Math.max(0,Math.floor((fim-Date.now())/1000));
@@ -112,8 +119,82 @@ $("pmis").innerHTML="";S.mis.forEach(m=>{const d=MIS.find(x=>x.id===m.id),e=docu
 $("puso").innerHTML="";[["cor","Cor"],["bola","Bola"],["gk","Goleiro"],["est","Cenário"],["jog","Jogador"]].forEach(k=>{if(!(S.tsk[k[0]]||S.dev))return;const b=document.createElement("button");b.textContent=(S.uso[k[0]]?"✔ ":"")+k[1]+" da temporada";b.className=S.uso[k[0]]?"on":"";b.onclick=()=>{S.uso[k[0]]=!S.uso[k[0]];save();rPasse()};$("puso").appendChild(b)});
 $("nvs").innerHTML="";PASSE.forEach((nv,i)=>{const e=document.createElement("div");e.className="nv";e.append("Nível "+(i+1)+": ");[["g","Grátis"],["p","Premium"]].forEach(a=>{const b=document.createElement("button"),got=S.rec.includes(a[0]+i);b.textContent=a[1]+": "+nomeR(nv[a[0]])+(got?" ✔":"");b.className=got?"on":(S.dev||(i<n&&(a[0]==="g"||S.pre))?"p":"off");b.onclick=()=>resgatar(i,a[0]);e.appendChild(b)});$("nvs").appendChild(e)})}
 const tem=k=>S.dev||S.comp.includes(k);
-function pintarJ(c,x,y,r){if(S.uso.jog&&(S.tsk.jog||S.dev)){jogT(c,x,y,r);return}
-const cor=S.uso.cor&&(S.tsk.cor||S.dev)?TT().cor[1]:CAT.cor[S.sel.cor][1],f=CAT.forma[S.sel.forma][1];
+const DIARIAS=[{m:20},{m:30},{m:40},{m:50},{m:60},{m:80},{m:150,cx:1}];
+const hoje=()=>dia();
+const CX=[
+{cor:["Papiro","#fde68a"],bola:["Areia do Deserto","#fcd34d","#d97706"],gk:["Goleiro Escriba","#a16207","escr"],est:{n:"Oásis",f:"#042f2e",a:"#0f766e",b:"#115e59",l:"#fde68a"},jog:["Anúbis","#1e293b","🐺"]},
+{cor:["Neve","#e0f2fe"],bola:["Bola de Neve","#ffffff","#bae6fd"],gk:["Goleiro Pinguim","#1e293b","ping"],est:{n:"Aurora",f:"#020617",a:"#1e3a8a",b:"#312e81",l:"#a7f3d0"},jog:["Urso Polar","#f1f5f9","🐻"]},
+{cor:["Cipó","#166534"],bola:["Coco","#78350f","#451a03"],gk:["Goleiro Macaco","#92400e","mac"],est:{n:"Cachoeira",f:"#022c22",a:"#0e7490",b:"#14532d",l:"#bbf7d0"},jog:["Tucano","#111827","🦜"]}];
+const CXT=()=>CX[tIdx()%3];
+const pas=k=>S.uso[k]&&(S.tsk[k]||S.dev);
+const cxo=k=>S.cxu[k]&&(S.dev||S.cxi["t"+(tIdx()%3)+k]);
+const CAIXA=[["m",35],["cor",20],["bola",15],["gk",12],["est",10],["jog",8]];
+const CONQ=[
+{id:"v1",n:"Estreia vitoriosa",d:"Ganhe sua primeira partida",r:"50 moedas",m:50},
+{id:"gl50",n:"Goleador",d:"Marque 50 gols no total",r:"100 moedas",m:100},
+{id:"g10",n:"Artilheiro",d:"Faça 10 gols somando suas duas últimas partidas",r:"Cenário Futurista",k:"est3"},
+{id:"s10",n:"Sequência de ouro",d:"Ganhe 10 partidas seguidas",r:"Cenário Moderno",k:"est1"},
+{id:"pv5",n:"Rei dos pênaltis",d:"Ganhe 5 disputas de pênaltis seguidas",r:"Goleiro Verdão",k:"gk3"},
+{id:"def3",n:"Paredão",d:"Defenda 3 pênaltis na mesma disputa",r:"Goleiro Timão",k:"gk4"}];
+function toast(t){const d=document.createElement("div");d.className="tst";d.textContent=t;d.style.cssText="position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px) + "+document.querySelectorAll(".tst").length*58+"px);transform:translateX(-50%);background:#0b3d2b;border:2px solid #24e58b;color:#fff;padding:10px 16px;border-radius:14px;z-index:99;font-weight:700;max-width:92vw";document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+function dar(id){if(S.ach[id])return;const c=CONQ.find(x=>x.id===id);if(!c)return;S.ach[id]=true;if(c.k&&!S.comp.includes(c.k))S.comp.push(c.k);if(c.m&&!S.dev)S.moedas+=c.m;save();toast("🏆 Conquista: "+c.n+" — "+c.r)}
+function conqPartida(w){S.sv=w?S.sv+1:0;if(w)dar("v1");if(S.sv>=10)dar("s10");if(esp==="futebol"){S.ult=[S.ult[1],g1];if(S.ult[0]+S.ult[1]>=10)dar("g10");if(S.gols>=50)dar("gl50")}}
+function rConq(){const b=$("cq");b.innerHTML="";const n=CONQ.filter(c=>S.ach[c.id]).length,h=document.createElement("h3");h.textContent=n+" de "+CONQ.length+" conquistas";b.appendChild(h);
+CONQ.forEach(c=>{const e=document.createElement("div"),ok=S.ach[c.id];e.className="mis"+(ok?" ok":"");e.textContent=(ok?"✔ ":"🔒 ")+c.n+": "+c.d+". Prêmio: "+c.r;b.appendChild(e)});
+const i=document.createElement("div");i.className="msg";i.textContent="Vitórias seguidas: "+S.sv+" | Disputas de pênaltis ganhas seguidas: "+S.cpv;b.appendChild(i)}
+function diariaPronta(){return S.dd!==hoje()}
+function resgatarDiaria(){
+if(!diariaPronta()){$("lmsg").textContent="Você já resgatou hoje.";return}
+const d=hoje();let aviso="";
+if(S.dd===d-1)S.ds=S.ds%7+1;
+else if(S.dd>-999&&S.dd<d-1&&S.esc>0){S.esc--;S.ds=S.ds%7+1;aviso=" Escudo usado: sequência mantida."}
+else S.ds=1;
+const r=DIARIAS[S.ds-1];S.dd=d;S.dr=0;
+if(!S.dev)S.moedas+=r.m;
+save();aba("dia");
+$("lmsg").textContent="Dia "+S.ds+": +"+r.m+" moedas"+(r.cx?" e 1 caixa aberta!":"!")+aviso;if(r.cx)ganharCaixa(1)}
+function rerollDiaria(){
+if(S.dd!==hoje()){$("lmsg").textContent="Resgate a diária antes.";return}
+if(S.dr>=2){$("lmsg").textContent="Limite de 2 rerolls hoje.";return}
+if(!S.dev&&S.moedas<15){$("lmsg").textContent="Moedas insuficientes.";return}
+if(!S.dev)S.moedas-=15;S.dr++;
+const novo=20+Math.floor(Math.random()*13)*10;
+if(!S.dev)S.moedas+=novo;
+save();aba("dia");$("lmsg").textContent="Reroll: você ganhou "+novo+" moedas."}
+function sortearCaixa(){let sorte=Math.random()*100,acc=0,item=CAIXA[0];for(const it of CAIXA){acc+=it[1];if(sorte<acc){item=it;break}}const x=CXT(),k=item[0],chave="t"+(tIdx()%3)+k;
+if(k==="m"){const q=30+Math.floor(Math.random()*4)*10;if(!S.dev)S.moedas+=q;return{txt:"🪙 "+q+" moedas"}}
+const nome=k==="est"?"Cenário "+x.est.n:x[k][0];
+if(S.cxi[chave]){if(!S.dev)S.moedas+=40;return{txt:nome+" (repetido: +40 moedas)"}}
+S.cxi[chave]=true;return{txt:"✨ "+nome+" — novo item da temporada!",k,eq:true}}
+function revelar(L){const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(2,6,23,.9);z-index:98;display:flex;align-items:center;justify-content:center;padding:16px";
+const c=document.createElement("div");c.className="card";c.style.cssText="max-width:420px;width:100%;background:#0b1220;max-height:90vh;overflow-y:auto";
+const bx=document.createElement("div");bx.textContent="📦";bx.style.cssText="font-size:80px;animation:tr .35s 3";c.appendChild(bx);
+const t=document.createElement("h2");t.textContent="Abrindo...";c.appendChild(t);o.appendChild(c);document.body.appendChild(o);bip(300,.15);
+setTimeout(()=>{bx.textContent="🎁";bx.style.animation="";t.textContent=L.length>1?L.length+" caixas abertas!":"Caixa aberta!";
+L.forEach(r=>{const d=document.createElement("div");d.className="mis ok";d.textContent=r.txt;c.appendChild(d);
+if(r.eq){const b=document.createElement("button");b.className="p";b.textContent="Equipar agora";b.onclick=()=>{S.cxu[r.k]=true;S.uso[r.k]=false;save();b.textContent="✔ Equipado";b.className="on"};c.appendChild(b)}});
+const f=document.createElement("button");f.className="v";f.textContent="Fechar";f.onclick=()=>{o.remove();if(!$("loja").classList.contains("oculto"))aba(aba.a||"jog");if(!$("passe").classList.contains("oculto"))rPasse()};c.appendChild(f);bip(1200,.2)},1100)}
+function ganharCaixa(n){const L=[];for(let i=0;i<n;i++)L.push(sortearCaixa());save();revelar(L)}
+function abrirCaixa(){if(S.cx<=0){$("lmsg").textContent="Você não tem caixas guardadas.";return}S.cx--;const r=sortearCaixa();save();revelar([r])}
+function gasta(p){if(S.dev)return true;if(S.moedas<p){$("lmsg").textContent="Moedas insuficientes.";return false}S.moedas-=p;return true}
+function cofRende(){const d=dia();if(S.cofd==null)S.cofd=d;const n=d-S.cofd;if(n>0&&S.cof>0)S.cof=Math.min(500,Math.floor(S.cof*Math.pow(1.02,n)));S.cofd=d}
+function utiUI(box){const L=[
+["⚡ Impulso de XP (60) "+(S.xpb>Date.now()?"ATIVO":"30 min, XP x2"),()=>{if(!gasta(60))return;S.xpb=Date.now()+18e5;$("lmsg").textContent="XP dobrado por 30 minutos!"}],
+["⬆ Comprar nível do passe (100)",()=>{atual();if(nivel()>=50){$("lmsg").textContent="Passe já está no 50.";return}if(!gasta(100))return;S.px=Math.min(5000,(nivel()+1)*100);$("lmsg").textContent="Subiu pro nível "+nivel()+"!"}],
+["🔄 Trocar uma missão do dia (25, "+(3-(S.trd===dia()?S.trs:0))+" restantes)",()=>{atual();if(S.trd!==dia()){S.trd=dia();S.trs=0}if(S.trs>=3){$("lmsg").textContent="Limite de 3 trocas hoje.";return}const n=S.mis.findIndex(m=>!m.ok);if(n<0){$("lmsg").textContent="Todas já concluídas.";return}const usados=S.mis.map(m=>m.id),livres=MIS.map(m=>m.id).filter(i=>!usados.includes(i));if(!livres.length){$("lmsg").textContent="Sem missões livres.";return}if(!gasta(25))return;S.trs++;S.mis[n]={id:livres[Math.floor(Math.random()*livres.length)],v:0,ok:false};$("lmsg").textContent="Missão trocada!"}],
+["📦 Comprar 1 caixa (80) — abre na hora",()=>{if(!gasta(80))return;ganharCaixa(1)}],
+["📦 Comprar 5 caixas (350) — abre na hora",()=>{if(!gasta(350))return;ganharCaixa(5)}],
+["🥅 Bola extra de pênalti (40) — você tem "+S.bx,()=>{if(!gasta(40))return;S.bx++;$("lmsg").textContent="Bola extra guardada: segunda chance quando você erra."}],
+["🎲 Aposta: aparece antes de cada partida (10, 25 ou 50)",()=>{$("lmsg").textContent="Ao tocar em Jogar, escolha o valor. Ganhou, recebe o dobro."}],
+["🛡 Escudo de série (50) — você tem "+S.esc,()=>{if(!gasta(50))return;S.esc++;$("lmsg").textContent="Escudo guardado."}],
+["🔥 Treino extremo (30, prêmio 120)",()=>{if(!gasta(30))return;save();abrir("menu");iniciar("extremo")}],
+["🐷 Cofrinho: guardar 50 (rende 2% ao dia) — guardado "+S.cof,()=>{cofRende();if(S.cof+50>500){$("lmsg").textContent="Cofrinho cheio (teto 500).";return}if(!gasta(50))return;S.cof+=50;$("lmsg").textContent="Guardado no cofrinho."}],
+["🐷 Cofrinho: sacar tudo",()=>{cofRende();if(S.cof<=0){$("lmsg").textContent="Cofrinho vazio.";return}if(!S.dev)S.moedas+=S.cof;$("lmsg").textContent="Você sacou "+S.cof+" moedas.";S.cof=0}]];
+L.forEach(x=>{const b=document.createElement("button");b.className="o";b.style.width="96%";b.textContent=x[0];b.onclick=()=>{x[1]();save();if(modo!=="jogar")aba("uti")};box.appendChild(b)})}
+function apostar(v){S.apo=0;if(v>0){if(!S.dev&&S.moedas<v){$("apm").textContent="Moedas insuficientes. Escolha outro valor.";return}if(!S.dev)S.moedas-=v;S.apo=v}$("apUI").classList.add("oculto");save();$("st").textContent=v?"Aposta de "+v+" moedas valendo!":"Mova o mouse, arraste o dedo ou use W e S";cont()}
+function pintarJ(c,x,y,r){if(pas("jog")){jogT(c,x,y,r);return}
+if(cxo("jog")){const j=CXT().jog;c.save();c.fillStyle=j[1];c.strokeStyle="#fbbf24";c.lineWidth=3;c.beginPath();c.arc(x,y,r,0,6.28);c.fill();c.stroke();c.font=Math.round(r*1.2)+"px Arial";c.textAlign="center";c.textBaseline="middle";c.fillStyle="#fff";c.fillText(j[2],x,y+1);c.restore();return}
+const cor=pas("cor")?TT().cor[1]:cxo("cor")?CXT().cor[1]:CAT.cor[S.sel.cor][1],f=CAT.forma[S.sel.forma][1];
 c.fillStyle=cor;c.strokeStyle="#fff";c.lineWidth=2;c.beginPath();
 if(f==="q")c.rect(x-r,y-r,2*r,2*r);else if(f==="e"){for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.5:r*1.15;c[i?"lineTo":"moveTo"](x+Math.cos(a)*q,y+Math.sin(a)*q)}c.closePath()}
 else if(f==="x"){for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;c[i?"lineTo":"moveTo"](x+Math.cos(a)*r*1.1,y+Math.sin(a)*r*1.1)}c.closePath()}else c.arc(x,y,r,0,6.28);c.fill();c.stroke()}
@@ -122,35 +203,41 @@ c.beginPath();c.moveTo(x-r*.7,y-r*.1);c.lineTo(x-r*.55,y-r*1.1);c.lineTo(x+r*.55
 c.fillStyle="#1d4ed8";for(let i=0;i<4;i++)c.fillRect(x-r*.62+i*r*.31,y-r*1.05,r*.16,r*.9);
 c.fillStyle="#fde68a";c.beginPath();c.arc(x,y-r*.45,r*.42,0,6.28);c.fill();c.stroke();c.fillStyle="#111";c.fillRect(x-r*.25,y-r*.55,r*.14,r*.08);c.fillRect(x+r*.11,y-r*.55,r*.14,r*.08)}
 else{c.fillStyle=TT().cor[1];c.strokeStyle="#fff";c.lineWidth=2;c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.5:r*1.15;c[i?"lineTo":"moveTo"](x+Math.cos(a)*q,y+Math.sin(a)*q)}c.closePath();c.fill();c.stroke()}c.restore()}
-function bolaCor(){if(S.uso.bola&&(S.tsk.bola||S.dev)){const b=TT().bola;return{a:b[1],b:b[2],i:b[3]}}const b=CAT.bola[S.sel.bola];return{a:b[1],b:b[2]}}
-function estAt(){return S.uso.est&&(S.tsk.est||S.dev)?TT().est:CAT.est[S.sel.est]}
-function gkAt(){if(S.uso.gk&&(S.tsk.gk||S.dev)){const g=TT().gk;return{c:g[1],id:g[2]}}const g=CAT.gk[S.sel.gk];return{c:g[1],id:g[2]}}
+function bolaCor(){if(pas("bola")){const b=TT().bola;return{a:b[1],b:b[2],i:b[3]}}if(cxo("bola")){const b=CXT().bola;return{a:b[1],b:b[2]}}const b=CAT.bola[S.sel.bola];return{a:b[1],b:b[2]}}
+function estAt(){return pas("est")?TT().est:cxo("est")?CXT().est:CAT.est[S.sel.est]}
+function gkAt(){if(pas("gk")){const g=TT().gk;return{c:g[1],id:g[2]}}if(cxo("gk")){const g=CXT().gk;return{c:g[1],id:g[2]}}const g=CAT.gk[S.sel.gk];return{c:g[1],id:g[2]}}
 function bolaDes(c,x,y,r,b){c.beginPath();c.arc(x,y,r,0,6.28);c.fillStyle=b.a;c.fill();if(b.a!==b.b){c.beginPath();c.arc(x,y,r,-.8,2.3);c.lineTo(x,y);c.fillStyle=b.b;c.fill()}
 c.lineWidth=2;c.strokeStyle="#111827";c.beginPath();c.arc(x,y,r,0,6.28);c.stroke();
 if(b.i==="esc"){c.fillStyle="#0e7490";c.beginPath();c.ellipse(x,y,r*.5,r*.65,0,0,6.28);c.fill();c.strokeStyle="#facc15";c.lineWidth=1;c.beginPath();c.moveTo(x,y-r*.65);c.lineTo(x,y+r*.65);c.stroke()}}
 function pirs(c,w,h){const P=[[.2,.6,"#d97706","#b45309"],[.5,1,"#f59e0b","#d97706"],[.8,.5,"#d97706","#b45309"]];P.forEach(p=>{const x=w*p[0],b=w*.22*p[1],a=h*.8*p[1];c.fillStyle=p[2];c.beginPath();c.moveTo(x-b,h);c.lineTo(x,h-a);c.lineTo(x,h);c.fill();c.fillStyle=p[3];c.beginPath();c.moveTo(x,h-a);c.lineTo(x+b,h);c.lineTo(x,h);c.fill()});c.fillStyle="#fde68a";c.beginPath();c.arc(w*.9,h*.2,h*.1,0,6.28);c.fill()}
 const cv=$("cv"),ctx=cv.getContext("2d"),CW=800,CH=500,GA=140,GT=(CH-GA)/2;
-let esp=S.esp==="pingpong"?"pingpong":"futebol",modo="menu",g1=0,g2=0,meta=5,dif=4.2,acabou=false,pausado=false,contando=false,rodando=false,velo=1,nA="VOCÊ",nB="CPU",golA=0;
-const P={x:50,y:250,r:18},C={x:750,y:250,r:18,},B={x:400,y:250,r:11,vx:5,vy:3},teclas={};
+let esp=S.esp==="pingpong"?"pingpong":"futebol",modo="menu",g1=0,g2=0,meta=5,dif=4.2,acabou=false,pausado=false,contando=false,rodando=false,velo=1,nA="VOCÊ",nB="CPU",golA=0,ext=false;
+const P={x:50,y:250,r:18},C={x:750,y:250,r:18},B={x:400,y:250,r:11,vx:5,vy:3},teclas={};
 const vence=()=>S.dev&&S.ganha;
 function bip(f,d){if(!S.som)return;try{const a=bip.a||(bip.a=new (window.AudioContext||window.webkitAudioContext)()),o=a.createOscillator(),g=a.createGain();o.type="square";o.frequency.value=f;g.gain.value=.08;g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
-function tela(id){["menu","jogo","loja","passe","config"].forEach(t=>$(t).classList.toggle("oculto",t!==id))}
-function abrir(id){tela(id);if(id==="menu")menu();if(id==="loja")aba(aba.a||"jog");if(id==="passe")rPasse();if(id==="config")cfg()}
+function tela(id){["menu","jogo","loja","passe","config","conq"].forEach(t=>$(t).classList.toggle("oculto",t!==id))}
+function abrir(id){tela(id);if(id==="menu")menu();if(id==="loja")aba(aba.a||"jog");if(id==="passe")rPasse();if(id==="config")cfg();if(id==="conq")rConq()}
 function menu(){$("bF").className=esp==="futebol"?"on":"";$("bP").className=esp==="pingpong"?"on":"";$("bPen").classList.toggle("oculto",esp==="pingpong");$("meta").options[0].text=esp==="pingpong"?"1 ponto":"1 gol";$("meta").options[1].text=esp==="pingpong"?"3 pontos":"3 gols";$("meta").options[2].text=esp==="pingpong"?"5 pontos":"5 gols"}
 function setEsp(e){esp=e;S.esp=e;save();menu()}
 let tq=0,tt=0;function logo(){const t=Date.now();if(t-tt>2000)tq=0;tt=t;if(++tq>=5){tq=0;abrir("config")}}
 function nomes(){nA=$("n1").value.trim()||"VOCÊ";nB=$("n2").value.trim()||"CPU";dif=parseFloat($("dif").value);meta=parseInt($("meta").value)}
 function placar(){$("pl").textContent=nA+" "+g1+" x "+g2+" "+nB}
-function iniciar(m){nomes();if(m==="cpu"){if(nA==="VOCÊ")nA="CPU 1";if(nB==="CPU")nB="CPU 2"}modo=m;g1=g2=0;acabou=false;pausado=false;velo=1;P.y=C.y=250;tela("jogo");$("penUI").classList.add("oculto");$("vb").classList.toggle("oculto",m!=="cpu");$("bPa").classList.remove("oculto");placar();$("st").textContent=m==="cpu"?"Assistindo CPU x CPU":"Mova o mouse, arraste o dedo ou use W e S";rb(1);cont();if(!rodando){rodando=true;requestAnimationFrame(loop)}}
+function iniciar(m){nomes();ext=(m==="extremo");if(ext){dif=7;meta=5;m="jogar"}if(m==="cpu"){if(nA==="VOCÊ")nA="CPU 1";if(nB==="CPU")nB="CPU 2"}modo=m;g1=g2=0;acabou=false;pausado=false;velo=1;P.y=C.y=250;S.apo=0;tela("jogo");$("penUI").classList.add("oculto");$("apUI").classList.add("oculto");$("vb").classList.toggle("oculto",m!=="cpu");$("bPa").classList.remove("oculto");placar();$("st").textContent=m==="cpu"?"Assistindo CPU x CPU":ext?"Treino extremo: vença para ganhar 120 moedas":"Mova o mouse, arraste o dedo ou use W e S";rb(1);
+if(m==="jogar"){contando=true;$("ct").textContent="";$("apm").textContent="Aposte moedas nesta partida:";$("apUI").classList.remove("oculto")}else cont();
+if(!rodando){rodando=true;requestAnimationFrame(loop)}}
 function pausar(){if(acabou||contando)return;pausado=!pausado;$("bPa").textContent=pausado?"Continuar":"Pausar"}
 function rb(d){B.x=400;B.y=250;B.vx=5*d;B.vy=Math.random()*6-3}
 function cont(){contando=true;let n=3;$("ct").textContent=n;const iv=setInterval(()=>{n--;if(n>0){$("ct").textContent=n;bip(660,.1)}else{clearInterval(iv);$("ct").textContent="";contando=false;bip(1800,.25)}},1000)}
-function sair(){if(modo==="jogar"||modo==="pen")atual();modo="menu";rodando=false;contando=false;abrir("menu")}
+function sair(){if(modo==="jogar"||modo==="pen")atual();S.apo=0;modo="menu";rodando=false;contando=false;$("apUI").classList.add("oculto");abrir("menu")}
 function colisao(p){const dx=B.x-p.x,dy=B.y-p.y,d=Math.hypot(dx,dy);if(d<B.r+p.r){const a=Math.atan2(dy,dx),v=Math.min(Math.hypot(B.vx,B.vy)+.6,11);B.vx=Math.cos(a)*v;B.vy=Math.sin(a)*v;bip(520,.06);B.x=p.x+Math.cos(a)*(p.r+B.r+1);B.y=p.y+Math.sin(a)*(p.r+B.r+1)}}
 function ia(p,lado){const vindo=lado?B.vx>0:B.vx<0;let alvo=B.y;if(dif>6&&vindo){const t=Math.abs((p.x-B.x)/B.vx);let q=Math.abs(B.y+B.vy*t)%(2*CH);if(q>CH)q=2*CH-q;alvo=q}if(dif<3&&!vindo)alvo=CH/2;const f=dif<3?40:dif<5?10:2,v=dif*(dif<3?.55:dif<5?.9:1);if(p.y<alvo-f)p.y+=v;if(p.y>alvo+f)p.y-=v;p.y=Math.max(p.r,Math.min(CH-p.r,p.y))}
 function gol(j){bip(j?880:200,.3);if(j){g1++;golA=60;if(modo==="jogar"){if(esp==="futebol"){S.gols++;ev("gols",1);ev("gols2",1)}else ev("ping",1)}}else g2++;placar();rb(j?-1:1);
-if(g1>=meta||g2>=meta){acabou=true;let ex="";if(modo==="jogar"){atual();ev("jog",1);const w=g1>=meta;if(w&&esp==="futebol"){ev("vit",1);ev("vit2",1);if(dif>=4)ev("dif",1);if(g2===0)ev("semsof",1)}
-if(!S.dev){const g=g1*5+(w?10+(dif<3?5:dif<5?10:20):0);S.moedas+=g;ex=" +"+g+" moedas."}save()}$("st").textContent=(g1>=meta?nA:nB)+" venceu! Toque em Sair."+ex}else cont()}
+if(g1>=meta||g2>=meta){acabou=true;let ex="";if(modo==="jogar"){atual();ev("jog",1);const w=g1>=meta;
+if(S.apo){if(w&&!S.dev){S.moedas+=S.apo*2;ex+=" Aposta: +"+S.apo*2+" moedas."}S.apo=0}
+if(w&&esp==="futebol"){ev("vit",1);ev("vit2",1);if(dif>=4)ev("dif",1);if(g2===0)ev("semsof",1)}
+if(!S.dev){const g=g1*5+(w?10+(dif<3?5:dif<5?10:20):0);S.moedas+=g;ex+=" +"+g+" moedas."}
+if(ext&&w&&!S.dev){S.moedas+=120;ex+=" Treino extremo: +120 moedas."}
+conqPartida(w);save()}$("st").textContent=(g1>=meta?nA:nB)+" venceu! Toque em Sair."+ex}else cont()}
 function passo(){if(modo==="jogar"){if(teclas.w||teclas.arrowup)P.y-=6;if(teclas.s||teclas.arrowdown)P.y+=6;P.y=Math.max(P.r,Math.min(CH-P.r,P.y))}else ia(P,0);ia(C,1);B.x+=B.vx;B.y+=B.vy;
 if(B.y-B.r<=0||B.y+B.r>=CH){B.vy*=-1;bip(220,.05);B.y=Math.max(B.r,Math.min(CH-B.r,B.y))}
 const na=esp==="pingpong"||(B.y>GT&&B.y<GT+GA);
@@ -164,21 +251,24 @@ function desPartida(){campo();if(modo==="jogar")pintarJ(ctx,P.x,P.y,P.r);else{ct
 ctx.beginPath();ctx.arc(C.x,C.y,C.r,0,6.28);ctx.fillStyle="#ef4444";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke();bolaDes(ctx,B.x,B.y,B.r,bolaCor());
 if(golA>0){ctx.save();ctx.globalAlpha=Math.min(1,golA/20);ctx.font="bold 110px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=10;ctx.strokeStyle="#111";const t=esp==="pingpong"?"PONTO!":"GOOOL!";ctx.strokeText(t,CW/2,CH/2);ctx.fillStyle="#fbbf24";ctx.fillText(t,CW/2,CH/2);ctx.restore();golA--}}
 let pen=null;
-function iniPen(){nomes();modo="pen";acabou=false;pen={g:[0,0],t:[0,0],vez:0,canto:-1,f:2,fase:"",sub:false,bx:400,by:440,ax:400,ay:150,anim:false,res:"",def:-1,defs:0};tela("jogo");$("vb").classList.add("oculto");$("bPa").classList.add("oculto");$("penUI").classList.remove("oculto");$("ct").textContent="";penPrep();if(!rodando){rodando=true;requestAnimationFrame(loop)}}
+function iniPen(){nomes();modo="pen";acabou=false;pen={g:[0,0],t:[0,0],vez:0,canto:-1,f:2,fase:"",sub:false,bx:400,by:440,ax:400,ay:150,anim:false,res:"",def:-1,defs:0,bxu:false};tela("jogo");$("vb").classList.add("oculto");$("bPa").classList.add("oculto");$("apUI").classList.add("oculto");$("penUI").classList.remove("oculto");$("ct").textContent="";penPrep();if(!rodando){rodando=true;requestAnimationFrame(loop)}}
 function penPrep(){pen.canto=-1;pen.f=2;pen.anim=false;pen.res="";pen.def=-1;pen.bx=400;pen.by=440;pen.fase=pen.vez===0?"chute":"defesa";$("forca").classList.toggle("oculto",pen.vez!==0);$("pl").textContent=nA+" "+pen.g[0]+" x "+pen.g[1]+" "+nB;$("pm").textContent=pen.vez===0?"Sua vez de cobrar: escolha o canto e a força.":"Defenda: escolha pra onde o goleiro pula.";$("st").textContent=""}
 function pc(i){if(!pen)return;if(pen.fase==="chute")pen.canto=i;else if(pen.fase==="defesa"){pen.fase="x";res(vence()?i:Math.floor(Math.random()*3),i,2)}}
 function cobrar(){if(!pen||pen.fase!=="chute")return;if(pen.canto<0){$("st").textContent="Escolha o canto.";return}pen.fase="x";let d=Math.floor(Math.random()*3);if(vence())d=(pen.canto+1+Math.floor(Math.random()*2))%3;res(pen.canto,d,pen.f)}
-function res(canto,def,f){let gf=true;if(canto===def)gf=Math.random()<(f===3?.4:f===2?.25:.1);if(f===3&&Math.random()<.08)gf=false;if(vence())gf=pen.vez===0;
+function calc(canto,def,f){let gf=true;if(canto===def)gf=Math.random()<(f===3?.4:f===2?.25:.1);if(f===3&&Math.random()<.08)gf=false;return gf}
+function res(canto,def,f){let gf=calc(canto,def,f);if(vence())gf=pen.vez===0;
+if(!gf&&pen.vez===0&&S.bx>0&&!pen.bxu){S.bx--;pen.bxu=true;save();toast("🥅 Bola extra: segunda chance!");gf=calc(canto,def,f)}
 pen.def=def;pen.res=gf?"GOL":"DEFENDEU";pen.ax=[290,400,510][canto];pen.ay=gf?140:175;pen.anim=true;$("forca").classList.add("oculto");
-setTimeout(()=>{if(gf){pen.g[pen.vez]++;if(pen.vez===0)ev("pen",1)}else if(pen.vez===1)ev("def",1);pen.t[pen.vez]++;bip(gf?880:200,.3);$("pl").textContent=nA+" "+pen.g[0]+" x "+pen.g[1]+" "+nB;setTimeout(prox,1500)},900)}
+setTimeout(()=>{if(gf){pen.g[pen.vez]++;if(pen.vez===0)ev("pen",1)}else if(pen.vez===1){ev("def",1);pen.defs++;if(pen.defs>=3)dar("def3")}pen.t[pen.vez]++;bip(gf?880:200,.3);$("pl").textContent=nA+" "+pen.g[0]+" x "+pen.g[1]+" "+nB;setTimeout(prox,1500)},900)}
 function prox(){const a=pen.g[0],b=pen.g[1],ta=pen.t[0],tb=pen.t[1];let fim=false;
 if(!pen.sub){if(a>b+(5-tb)||b>a+(5-ta))fim=true;if(ta>=5&&tb>=5){if(a!==b)fim=true;else pen.sub=true}}else if(ta===tb&&a!==b)fim=true;
-if(fim){acabou=true;pen.fase="x";if(a>b){atual();ev("pvit",1);if(!S.dev)S.moedas+=20;save()}$("pm").textContent=(a>b?nA:nB)+" venceu a disputa por "+Math.max(a,b)+" a "+Math.min(a,b)+"!";$("st").textContent="Fim. Toque em Sair."+(a>b&&!S.dev?" +20 moedas.":"");return}
+if(fim){acabou=true;pen.fase="x";if(a>b){atual();ev("pvit",1);S.cpv++;if(S.cpv>=5)dar("pv5");if(!S.dev)S.moedas+=20;save()}else{S.cpv=0;save()}$("pm").textContent=(a>b?nA:nB)+" venceu a disputa por "+Math.max(a,b)+" a "+Math.min(a,b)+"!";$("st").textContent="Fim. Toque em Sair."+(a>b&&!S.dev?" +20 moedas.":"");return}
 pen.vez=ta<=tb?0:1;if(ta===tb)pen.vez=0;penPrep()}
 function desGk(gx){const k=gkAt(),c=ctx;c.save();
 if(k.id==="farao"){c.fillStyle="#facc15";c.fillRect(gx-20,150,40,70);c.fillStyle="#0e7490";c.fillRect(gx-20,168,40,6);c.fillRect(gx-20,186,40,6);c.strokeStyle="#facc15";c.lineWidth=6;c.beginPath();c.moveTo(gx-20,165);c.lineTo(gx-40,150);c.moveTo(gx+20,165);c.lineTo(gx+40,150);c.stroke();
 c.fillStyle="#fcd9b6";c.beginPath();c.arc(gx,138,14,0,6.28);c.fill();c.fillStyle="#1d4ed8";c.beginPath();c.moveTo(gx-24,152);c.lineTo(gx-18,120);c.lineTo(gx,108);c.lineTo(gx+18,120);c.lineTo(gx+24,152);c.lineTo(gx+14,152);c.lineTo(gx+12,130);c.lineTo(gx-12,130);c.lineTo(gx-14,152);c.closePath();c.fill();c.fillStyle="#111";c.fillRect(gx-7,136,4,3);c.fillRect(gx+3,136,4,3);c.fillStyle="#16a34a";c.fillRect(gx-3,150,6,22)}
 else{c.fillStyle=k.c;c.fillRect(gx-20,150,40,70);c.beginPath();c.arc(gx,138,14,0,6.28);c.fillStyle=k.id==="rob"?"#cbd5e1":"#fcd9b6";c.fill();c.strokeStyle=k.c;c.lineWidth=6;c.beginPath();c.moveTo(gx-20,165);c.lineTo(gx-40,150);c.moveTo(gx+20,165);c.lineTo(gx+40,150);c.stroke();
+if(k.id==="ver"||k.id==="tim"){c.fillStyle="#fff";c.fillRect(gx-20,176,40,8)}
 if(k.id==="nin"){c.fillStyle="#111";c.beginPath();c.arc(gx,138,15,0,6.28);c.fill();c.fillStyle="#fff";c.fillRect(gx-8,135,5,3);c.fillRect(gx+3,135,5,3)}if(k.id==="rob"){c.fillStyle="#22d3ee";c.fillRect(gx-8,134,5,5);c.fillRect(gx+3,134,5,5)}}c.restore()}
 function desPen(){ctx.fillStyle="#0b1220";ctx.fillRect(0,0,CW,CH);const E=estAt();ctx.fillStyle=E.a;ctx.fillRect(0,210,CW,290);if(E.id==="pir")pirs(ctx,CW,210);
 ctx.strokeStyle="#fff";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(200,230);ctx.lineTo(200,90);ctx.lineTo(600,90);ctx.lineTo(600,230);ctx.stroke();ctx.lineWidth=1;ctx.strokeStyle="rgba(255,255,255,.3)";for(let x=212;x<600;x+=24){ctx.beginPath();ctx.moveTo(x,92);ctx.lineTo(x,230);ctx.stroke()}
@@ -192,16 +282,23 @@ document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.
 function mv(cy){if(modo!=="jogar"||pausado)return;const r=cv.getBoundingClientRect();P.y=Math.max(P.r,Math.min(CH-P.r,(cy-r.top)*(CH/r.height)))}
 cv.addEventListener("mousemove",e=>mv(e.clientY));cv.addEventListener("touchmove",e=>{e.preventDefault();mv(e.touches[0].clientY)},{passive:false});
 cv.addEventListener("click",e=>{if(modo!=="pen"||!pen||pen.fase!=="chute")return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*(CW/r.width);pen.canto=x<333?0:x<466?1:2});
-function aba(a){aba.a=a;["j","b","e","g"].forEach(k=>$("t"+k).className="");$("t"+{jog:"j",bola:"b",est:"e",gk:"g"}[a]).className="on";$("lm").textContent="🪙 "+(S.dev?"∞":S.moedas);const box=$("lg");box.innerHTML="";box.className="card gr3";
-const itens=[];
+function aba(a){aba.a=a;["j","b","e","g","t","d","u"].forEach(k=>$("t"+k).className="");$("t"+{jog:"j",bola:"b",est:"e",gk:"g",tem:"t",dia:"d",uti:"u"}[a]).className="on";$("lm").textContent="🪙 "+(S.dev?"∞":S.moedas)+(S.cx>0?"   📦 "+S.cx:"");const box=$("lg");box.innerHTML="";
+if(a==="dia"){box.className="card";const p=diariaPronta();const h=document.createElement("h3");h.textContent="Sequência: dia "+S.ds+" de 7";box.appendChild(h);DIARIAS.forEach((r,i)=>{const e=document.createElement("div");e.className="mis"+(i<S.ds?" ok":"");e.textContent="Dia "+(i+1)+": "+r.m+" moedas"+(r.cx?" + caixa":"");box.appendChild(e)});const b=document.createElement("button");b.className=p?"p":"off";b.textContent=p?"Resgatar diária":"Volte amanhã";b.onclick=resgatarDiaria;box.appendChild(b);const r=document.createElement("button");r.className="o";r.textContent="Reroll (15 moedas, "+(2-S.dr)+" restantes)";r.onclick=rerollDiaria;box.appendChild(r);if(S.cx>0){const c=document.createElement("button");c.className="v";c.textContent="Abrir caixa guardada ("+S.cx+")";c.onclick=abrirCaixa;box.appendChild(c)}const cb=document.createElement("button");cb.className="o";cb.textContent="Comprar caixa (80 moedas)";cb.onclick=()=>{if(!gasta(80))return;save();aba("dia");ganharCaixa(1)};box.appendChild(cb);return}
+if(a==="uti"){box.className="card";utiUI(box);return}
+box.className="card gr3";const itens=[];
+if(a==="tem"){const t=TT(),x=CXT(),ti=tIdx()%3;
+const mk=(nome,tenho,ativo,fn)=>{const e=document.createElement("div");e.className="it"+(ativo&&tenho?" sel":"");const s=document.createElement("small");s.textContent=nome;e.appendChild(s);const b=document.createElement("button");b.textContent=!tenho?"🔒 Bloqueado":ativo?"✔ Desequipar":"Equipar";b.className=!tenho?"off":"p";b.onclick=()=>{if(!tenho){$("lmsg").textContent="Resgate no passe ou abra uma caixa.";return}fn();save();aba("tem")};e.appendChild(b);box.appendChild(e)};
+[["cor","Cor "+t.cor[0]],["bola","Bola "+t.bola[0]],["gk",t.gk[0]],["est","Cenário "+t.est.n],["jog","Jogador "+t.jog[0]]].forEach(k=>mk(k[1]+" (passe)",S.dev||S.tsk[k[0]],S.uso[k[0]],()=>{S.uso[k[0]]=!S.uso[k[0]];if(S.uso[k[0]])S.cxu[k[0]]=false}));
+[["cor",x.cor[0]],["bola",x.bola[0]],["gk",x.gk[0]],["est","Cenário "+x.est.n],["jog",x.jog[0]]].forEach(k=>mk(k[1]+" (caixa)",S.dev||S.cxi["t"+ti+k[0]],S.cxu[k[0]],()=>{S.cxu[k[0]]=!S.cxu[k[0]];if(S.cxu[k[0]])S.uso[k[0]]=false}));
+return}
 if(a==="jog"){CAT.cor.forEach((x,i)=>itens.push({t:"cor",i,n:x[0],p:x[2]}));CAT.forma.forEach((x,i)=>itens.push({t:"forma",i,n:x[0],p:x[2]}))}
 if(a==="bola")CAT.bola.forEach((x,i)=>itens.push({t:"bola",i,n:x[0],p:x[3]}));
 if(a==="est")CAT.est.forEach((x,i)=>itens.push({t:"est",i,n:x.n,p:x.p}));
 if(a==="gk")CAT.gk.forEach((x,i)=>itens.push({t:"gk",i,n:x[0],p:x[3]}));
 itens.forEach(it=>{const k=it.t+it.i,meu=it.p===0||tem(k),e=document.createElement("div");e.className="it"+(S.sel[it.t]===it.i?" sel":"");const c=document.createElement("canvas");c.width=c.height=56;e.appendChild(c);const g=c.getContext("2d");prev(g,it);
-const s=document.createElement("small");s.textContent=it.n;e.appendChild(s);const b=document.createElement("button");b.textContent=S.sel[it.t]===it.i?"✔ Usando":meu?"Usar":"🪙 "+it.p;b.className=meu?"p":"o";
-b.onclick=()=>{if(!meu){if(S.moedas<it.p){$("lmsg").textContent="Moedas insuficientes.";return}S.moedas-=it.p;S.comp.push(k);$("lmsg").textContent=it.n+" comprado!";e.classList.add("fx")}else $("lmsg").textContent="";S.sel[it.t]=it.i;save();setTimeout(()=>aba(a),e.classList.contains("fx")?500:0)};e.appendChild(b);box.appendChild(e)})}
-function prev(g,it){if(it.t==="cor"){g.fillStyle=CAT.cor[it.i][1];g.beginPath();g.arc(28,28,20,0,6.28);g.fill()}else if(it.t==="forma"){const s=S.sel.cor,o=S.sel.forma;S.sel.forma=it.i;const u=S.uso;S.uso={};pintarJ(g,28,28,18);S.sel.forma=o;S.uso=u}else if(it.t==="bola"){bolaDes(g,28,28,20,{a:CAT.bola[it.i][1],b:CAT.bola[it.i][2]})}else if(it.t==="est"){const E=CAT.est[it.i];g.fillStyle=E.a;g.fillRect(4,4,48,48);g.fillStyle=E.b;g.fillRect(4,4,24,48);g.strokeStyle="#fff";g.strokeRect(4,4,48,48)}else{g.fillStyle=CAT.gk[it.i][1];g.fillRect(16,20,24,30);g.fillStyle="#fcd9b6";g.beginPath();g.arc(28,14,9,0,6.28);g.fill()}}
+const s=document.createElement("small");s.textContent=it.n;e.appendChild(s);const b=document.createElement("button");b.textContent=S.sel[it.t]===it.i&&meu?"✔ Usando":meu?"Usar":it.p<0?"🔒 Conquista":"🪙 "+it.p;b.className=meu?"p":it.p<0?"off":"o";
+b.onclick=()=>{if(!meu){if(it.p<0){$("lmsg").textContent="Desbloqueie esse item na tela de Conquistas.";return}if(S.moedas<it.p){$("lmsg").textContent="Moedas insuficientes.";return}S.moedas-=it.p;S.comp.push(k);$("lmsg").textContent=it.n+" comprado!";e.classList.add("fx")}else $("lmsg").textContent="";S.sel[it.t]=it.i;save();setTimeout(()=>aba(a),e.classList.contains("fx")?500:0)};e.appendChild(b);box.appendChild(e)})}
+function prev(g,it){if(it.t==="cor"){g.fillStyle=CAT.cor[it.i][1];g.beginPath();g.arc(28,28,20,0,6.28);g.fill()}else if(it.t==="forma"){const o=S.sel.forma,u=S.uso,cu=S.cxu;S.sel.forma=it.i;S.uso={};S.cxu={};pintarJ(g,28,28,18);S.sel.forma=o;S.uso=u;S.cxu=cu}else if(it.t==="bola"){bolaDes(g,28,28,20,{a:CAT.bola[it.i][1],b:CAT.bola[it.i][2]})}else if(it.t==="est"){const E=CAT.est[it.i];g.fillStyle=E.a;g.fillRect(4,4,48,48);g.fillStyle=E.b;g.fillRect(4,4,24,48);g.strokeStyle="#fff";g.strokeRect(4,4,48,48)}else{g.fillStyle=CAT.gk[it.i][1];g.fillRect(16,20,24,30);g.fillStyle="#fcd9b6";g.beginPath();g.arc(28,14,9,0,6.28);g.fill()}}
 function cfg(){$("bs").textContent="Efeitos sonoros: "+(S.som?"LIGADO":"DESLIGADO");$("dl").classList.toggle("oculto",S.dev);$("do").classList.toggle("oculto",!S.dev);$("cb").classList.toggle("oculto",!ehGod());$("bw").textContent="Ganhar todas as partidas: "+(S.ganha?"LIGADO":"DESLIGADO");$("bw").className=S.ganha?"on":"";credUI()}
 const todas=()=>DEV.concat(S.creds);
 function ativarDev(){const n=$("dn").value.trim().toLowerCase(),c=$("dp").value.trim();$("dp").value="";const k=todas().find(x=>n===x[0].toLowerCase()&&c===x[1]);if(k){S.dev=true;S.devN=k[0];save();cfg();$("dm").textContent="Fala, "+k[0]+"! Tudo liberado."}else $("dm").textContent="Nome ou senha incorretos."}
