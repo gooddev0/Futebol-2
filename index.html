@@ -30,6 +30,10 @@ canvas{width:min(96vw,800px);display:block;margin:6px auto;border:3px solid #fff
 .bar{background:#0b1220;border-radius:10px;height:16px;margin:8px 0}.bar div{background:linear-gradient(90deg,#24e58b,#22d3ee);height:16px;border-radius:10px}
 #nvs{max-height:340px;overflow-y:auto}.msg{color:#ffdf77;min-height:24px;margin:6px}
 .gr3{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+@keyframes pgiro{0%{transform:scale(.2) rotateY(-540deg);opacity:0}60%{transform:scale(1.25) rotateY(20deg);opacity:1}100%{transform:scale(1) rotateY(0)}}
+@keyframes pbrilho{0%,100%{text-shadow:0 0 10px #fbbf24,0 0 24px #f59e0b}50%{text-shadow:0 0 22px #fde68a,0 0 48px #fbbf24}}
+@keyframes pconf{0%{transform:translateY(-12vh) rotate(0);opacity:1}100%{transform:translateY(112vh) rotate(720deg);opacity:.9}}
+@keyframes pfade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes tr{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg) scale(1.12)}75%{transform:rotate(14deg) scale(1.12)}}
 </style></head><body>
 
@@ -42,7 +46,7 @@ canvas{width:min(96vw,800px);display:block;margin:6px auto;border:3px solid #fff
 <div class="grid"><button class="p" onclick="iniciar('jogar')">▶ Jogar</button><button onclick="iniciar('cpu')">🤖 CPU x CPU</button>
 <button id="bPen" onclick="iniPen()">🥅 Pênaltis</button><button class="v" onclick="abrir('passe')">🎟 Passe</button>
 <button class="o" onclick="abrir('loja')">🛒 Loja</button><button onclick="abrir('config')">⚙ Config</button>
-<button onclick="abrir('conq')" style="grid-column:span 2">🏆 Conquistas</button></div>
+<button onclick="abrir('conq')">🏆 Conquistas</button><button class="v" onclick="abrir('duelo')">🌐 Duelo online</button></div>
 <p class="msg" id="mM"></p></div>
 
 <div id="jogo" class="tela oculto">
@@ -73,8 +77,18 @@ canvas{width:min(96vw,800px);display:block;margin:6px auto;border:3px solid #fff
 <button onclick="desativarDev()">Desativar modo dev</button></div><div id="dm" class="msg"></div></div>
 <button onclick="abrir('menu')">Voltar</button></div>
 
+<div id="duelo" class="tela oculto"><h2>🌐 Duelo online</h2>
+<div class="card"><p>Jogue contra um amigo, cada um no seu celular. Os dois precisam estar com o jogo aberto e com internet.</p>
+<button class="p" onclick="duCriar()">Criar sala</button>
+<div id="duCod" style="font-size:44px;font-weight:900;letter-spacing:8px;color:#fbbf24;min-height:56px"></div>
+<hr style="border:0;border-top:1px solid #334155;margin:10px 0">
+<input id="duIn" placeholder="Código da sala" maxlength="5" autocomplete="off" style="width:170px;text-transform:uppercase;text-align:center;font-size:22px;letter-spacing:4px"><button class="o" onclick="duEntrar()">Entrar</button>
+<div id="duMsg" class="msg"></div></div>
+<button onclick="duFechar();abrir('menu')">Voltar</button></div>
+
 <div id="conq" class="tela oculto"><h2>🏆 Conquistas</h2><div id="cq" class="card"></div><button onclick="abrir('menu')">Voltar</button></div>
 
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 "use strict";
 const $=i=>document.getElementById(i);
@@ -109,7 +123,16 @@ if(!S.dev&&i>=nivel()){$("pmsg").textContent="Suba de nível pra resgatar.";retu
 if(tr==="p"&&!S.pre&&!S.dev){$("pmsg").textContent="Compre o premium pra resgatar.";return}
 const r=PASSE[i][tr];S.rec.push(k);if(r.m)S.moedas+=r.m;else if(!r.cx)S.tsk[r.cor?"cor":r.bola?"bola":r.gk?"gk":r.jog?"jog":"est"]=true;
 $("pmsg").textContent=nomeR(r)+" resgatado!";save();rPasse();if(r.cx)ganharCaixa(1)}
-function comprarPre(){if(S.pre)return;if(!S.dev&&S.moedas<300){$("pmsg").textContent="Você precisa de 300 moedas.";return}if(!S.dev)S.moedas-=300;S.pre=true;save();$("pmsg").textContent="Premium ativado!";rPasse()}
+function animPremium(){const t=TT();const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:97;background:radial-gradient(circle at 50% 40%,#4c1d95,#020617 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:16px;text-align:center";
+const cores=["#fbbf24","#a855f7","#24e58b","#22d3ee","#f97316","#ec4899"];
+for(let i=0;i<70;i++){const c=document.createElement("i");const sz=6+Math.random()*8;c.style.cssText="position:absolute;top:0;left:"+Math.random()*100+"vw;width:"+sz+"px;height:"+sz*1.6+"px;background:"+cores[i%6]+";animation:pconf "+(2.2+Math.random()*2.4)+"s linear "+Math.random()*1.4+"s infinite;pointer-events:none";o.appendChild(c)}
+const card=document.createElement("div");card.style.cssText="width:210px;height:290px;border-radius:22px;background:linear-gradient(135deg,#fde68a,#f59e0b 45%,#b45309);border:5px solid #fff7d6;box-shadow:0 0 50px #fbbf24,inset 0 0 30px rgba(255,255,255,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#451a03;font-weight:900;animation:pgiro 1.4s ease-out both;position:relative;z-index:2";
+card.innerHTML='<div style="font-size:64px">🎟</div><div style="font-size:26px;letter-spacing:2px;margin-top:6px">PASSE</div><div style="font-size:15px;letter-spacing:5px">PREMIUM</div><div style="font-size:13px;margin-top:14px;padding:0 10px">'+t.n+'</div>';o.appendChild(card);
+const h=document.createElement("h1");h.textContent="PREMIUM ATIVADO!";h.style.cssText="margin-top:22px;font-size:32px;color:#fde68a;background:none;-webkit-text-fill-color:#fde68a;animation:pfade .6s 1.2s both,pbrilho 1.6s 1.8s infinite;position:relative;z-index:2";o.appendChild(h);
+const sub=document.createElement("div");sub.textContent="Trilha premium liberada: bola, goleiro, jogador e cenário exclusivos da "+t.n+".";sub.style.cssText="margin:8px 0 16px;color:#e9d5ff;max-width:340px;animation:pfade .6s 1.6s both;position:relative;z-index:2";o.appendChild(sub);
+const b=document.createElement("button");b.className="p";b.textContent="Ver recompensas";b.style.cssText="animation:pfade .6s 2s both;position:relative;z-index:2";b.onclick=()=>{o.remove();rPasse()};o.appendChild(b);
+document.body.appendChild(o);bip(523,.12);setTimeout(()=>bip(659,.12),140);setTimeout(()=>bip(784,.12),280);setTimeout(()=>bip(1047,.35),420)}
+function comprarPre(){if(S.pre)return;if(!S.dev&&S.moedas<300){$("pmsg").textContent="Você precisa de 300 moedas.";return}if(!S.dev)S.moedas-=300;S.pre=true;save();$("pmsg").textContent="Premium ativado!";rPasse();animPremium()}
 function completar(){if(!S.dev)return;atual();S.px=5000;save();$("dm").textContent="Passe completo: nível 50."}
 function rPasse(){atual();const t=TT(),n=nivel(),fim=(tIdx()+1)*7*864e5+T0,s=Math.max(0,Math.floor((fim-Date.now())/1000));
 $("pt").textContent="Passe: "+t.n;$("ptm").textContent="Acaba em "+Math.floor(s/86400)+" dias e "+Math.floor(s%86400/3600)+" horas";
@@ -215,7 +238,7 @@ let esp=S.esp==="pingpong"?"pingpong":"futebol",modo="menu",g1=0,g2=0,meta=5,dif
 const P={x:50,y:250,r:18},C={x:750,y:250,r:18},B={x:400,y:250,r:11,vx:5,vy:3},teclas={};
 const vence=()=>S.dev&&S.ganha;
 function bip(f,d){if(!S.som)return;try{const a=bip.a||(bip.a=new (window.AudioContext||window.webkitAudioContext)()),o=a.createOscillator(),g=a.createGain();o.type="square";o.frequency.value=f;g.gain.value=.08;g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
-function tela(id){["menu","jogo","loja","passe","config","conq"].forEach(t=>$(t).classList.toggle("oculto",t!==id))}
+function tela(id){["menu","jogo","loja","passe","config","conq","duelo"].forEach(t=>$(t).classList.toggle("oculto",t!==id))}
 function abrir(id){tela(id);if(id==="menu")menu();if(id==="loja")aba(aba.a||"jog");if(id==="passe")rPasse();if(id==="config")cfg();if(id==="conq")rConq()}
 function menu(){$("bF").className=esp==="futebol"?"on":"";$("bP").className=esp==="pingpong"?"on":"";$("bPen").classList.toggle("oculto",esp==="pingpong");$("meta").options[0].text=esp==="pingpong"?"1 ponto":"1 gol";$("meta").options[1].text=esp==="pingpong"?"3 pontos":"3 gols";$("meta").options[2].text=esp==="pingpong"?"5 pontos":"5 gols"}
 function setEsp(e){esp=e;S.esp=e;save();menu()}
@@ -228,7 +251,7 @@ if(!rodando){rodando=true;requestAnimationFrame(loop)}}
 function pausar(){if(acabou||contando)return;pausado=!pausado;$("bPa").textContent=pausado?"Continuar":"Pausar"}
 function rb(d){B.x=400;B.y=250;B.vx=5*d;B.vy=Math.random()*6-3}
 function cont(){contando=true;let n=3;$("ct").textContent=n;const iv=setInterval(()=>{n--;if(n>0){$("ct").textContent=n;bip(660,.1)}else{clearInterval(iv);$("ct").textContent="";contando=false;bip(1800,.25)}},1000)}
-function sair(){if(modo==="jogar"||modo==="pen")atual();S.apo=0;modo="menu";rodando=false;contando=false;$("apUI").classList.add("oculto");abrir("menu")}
+function sair(){if(modo==="duelo")duFechar();if(modo==="jogar"||modo==="pen")atual();S.apo=0;modo="menu";rodando=false;contando=false;$("apUI").classList.add("oculto");abrir("menu")}
 function colisao(p){const dx=B.x-p.x,dy=B.y-p.y,d=Math.hypot(dx,dy);if(d<B.r+p.r){const a=Math.atan2(dy,dx),v=Math.min(Math.hypot(B.vx,B.vy)+.6,11);B.vx=Math.cos(a)*v;B.vy=Math.sin(a)*v;bip(520,.06);B.x=p.x+Math.cos(a)*(p.r+B.r+1);B.y=p.y+Math.sin(a)*(p.r+B.r+1)}}
 function ia(p,lado){const vindo=lado?B.vx>0:B.vx<0;let alvo=B.y;if(dif>6&&vindo){const t=Math.abs((p.x-B.x)/B.vx);let q=Math.abs(B.y+B.vy*t)%(2*CH);if(q>CH)q=2*CH-q;alvo=q}if(dif<3&&!vindo)alvo=CH/2;const f=dif<3?40:dif<5?10:2,v=dif*(dif<3?.55:dif<5?.9:1);if(p.y<alvo-f)p.y+=v;if(p.y>alvo+f)p.y-=v;p.y=Math.max(p.r,Math.min(CH-p.r,p.y))}
 function gol(j){bip(j?880:200,.3);if(j){g1++;golA=60;if(modo==="jogar"){if(esp==="futebol"){S.gols++;ev("gols",1);ev("gols2",1)}else ev("ping",1)}}else g2++;placar();rb(j?-1:1);
@@ -250,6 +273,76 @@ ctx.strokeStyle=E.l;ctx.lineWidth=3;ctx.strokeRect(2,2,CW-4,CH-4);ctx.beginPath(
 function desPartida(){campo();if(modo==="jogar")pintarJ(ctx,P.x,P.y,P.r);else{ctx.beginPath();ctx.arc(P.x,P.y,P.r,0,6.28);ctx.fillStyle="#3b82f6";ctx.fill()}
 ctx.beginPath();ctx.arc(C.x,C.y,C.r,0,6.28);ctx.fillStyle="#ef4444";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke();bolaDes(ctx,B.x,B.y,B.r,bolaCor());
 if(golA>0){ctx.save();ctx.globalAlpha=Math.min(1,golA/20);ctx.font="bold 110px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=10;ctx.strokeStyle="#111";const t=esp==="pingpong"?"PONTO!":"GOOOL!";ctx.strokeText(t,CW/2,CH/2);ctx.fillStyle="#fbbf24";ctx.fillText(t,CW/2,CH/2);ctx.restore();golA--}}
+
+let du=null;
+const DUP="gdp-";
+function duCod(){const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
+function duFechar(){if(du){try{du.conn&&du.conn.close()}catch(e){}try{du.peer&&du.peer.destroy()}catch(e){}}du=null}
+function duMsg(t){$("duMsg").textContent=t}
+function duCriar(){duFechar();if(typeof Peer==="undefined"){duMsg("Sem conexão com a internet para o duelo.");return}
+const cod=duCod();duMsg("Criando sala...");$("duCod").textContent="";
+const peer=new Peer(DUP+cod);du={host:true,peer,conn:null,cod,oy:250,t:0};
+peer.on("open",()=>{$("duCod").textContent=cod;duMsg("Passe esse código pro seu amigo e espere ele entrar.")});
+peer.on("error",e=>{if(e.type==="unavailable-id"){duCriar()}else duMsg("Erro na conexão: "+e.type)});
+peer.on("connection",c=>{if(du.conn){c.close();return}du.conn=c;duLig(c)})}
+function duEntrar(){duFechar();if(typeof Peer==="undefined"){duMsg("Sem conexão com a internet para o duelo.");return}
+const cod=$("duIn").value.trim().toUpperCase();if(cod.length!==5){duMsg("O código tem 5 letras ou números.");return}
+duMsg("Entrando...");const peer=new Peer();du={host:false,peer,conn:null,cod,oy:250,t:0};
+peer.on("open",()=>{const c=peer.connect(DUP+cod,{reliable:false});du.conn=c;
+const to=setTimeout(()=>{if(du&&!du.ok){duMsg("Não achei essa sala. Confira o código.");duFechar()}},9000);
+c.on("open",()=>{du.ok=true;clearTimeout(to);duLig(c)})});
+peer.on("error",e=>{duMsg(e.type==="peer-unavailable"?"Sala não encontrada. Confira o código.":"Erro na conexão: "+e.type)})}
+function duLig(c){du.ok=true;
+c.on("data",d=>duRecebe(d));
+c.on("close",()=>{if(du&&modo==="duelo"&&!acabou){acabou=true;$("st").textContent="Seu amigo saiu da partida. Toque em Sair."}duMsg("Conexão encerrada.")});
+if(du.host){c.send({t:"oi",n:$("n1").value.trim()||"VOCÊ"});duIniciar()}
+else{c.send({t:"oi",n:$("n1").value.trim()||"VOCÊ"});duIniciar()}}
+function duIniciar(){nomes();modo="duelo";esp="futebol";meta=5;g1=g2=0;acabou=false;pausado=false;contando=false;du.nome=du.nome||"AMIGO";
+P.y=250;C.y=250;du.oy=250;B.x=400;B.y=250;B.vx=0;B.vy=0;
+tela("jogo");$("penUI").classList.add("oculto");$("apUI").classList.add("oculto");$("vb").classList.add("oculto");$("bPa").classList.add("oculto");
+$("pl").textContent="Duelo online";$("st").textContent=du.host?"Você é o time da esquerda. Aguardando início...":"Você é o time da direita (aparece à esquerda na sua tela).";
+if(du.host){duSaque(1);du.ctn=3;du.tc=0}
+if(!rodando){rodando=true;requestAnimationFrame(loop)}}
+function duSaque(d){B.x=400;B.y=250;B.vx=5*d;B.vy=Math.random()*6-3;du.pausa=180}
+function duRecebe(d){if(!du||!d)return;
+if(d.t==="oi"){du.nome=String(d.n||"AMIGO").slice(0,14);duNomes();return}
+if(d.t==="y"){du.oy=Math.max(C.r,Math.min(CH-C.r,+d.y||250));return}
+if(d.t==="s"&&!du.host){du.s=d;return}
+if(d.t==="fim"&&!du.host){acabou=true;g1=d.b;g2=d.a;duPlacar();$("st").textContent=(d.b>d.a?"Você venceu":"Seu amigo venceu")+"! Toque em Sair."+(d.b>d.a&&!S.dev?" +30 moedas.":"");if(d.b>d.a&&!S.dev){S.moedas+=30}save();return}}
+function duNomes(){const a=$("n1").value.trim()||"VOCÊ";nA=a;nB=du.nome||"AMIGO";duPlacar()}
+function duPlacar(){$("pl").textContent=(nA||"VOCÊ")+" "+g1+" x "+g2+" "+(nB||"AMIGO")}
+function duPasso(){
+if(du.host){
+ if(teclas.w||teclas.arrowup)P.y-=6;if(teclas.s||teclas.arrowdown)P.y+=6;P.y=Math.max(P.r,Math.min(CH-P.r,P.y));
+ C.y=du.oy;
+ if(du.pausa>0){du.pausa--;if(du.pausa===0){}}else{
+ B.x+=B.vx;B.y+=B.vy;
+ if(B.y-B.r<=0||B.y+B.r>=CH){B.vy*=-1;bip(220,.05);B.y=Math.max(B.r,Math.min(CH-B.r,B.y))}
+ const na=B.y>GT&&B.y<GT+GA;
+ if(B.x-B.r<=0){if(na){g2++;duGol(-1)}else{B.vx*=-1;B.x=B.r}}
+ if(B.x+B.r>=CW){if(na){g1++;duGol(1)}else{B.vx*=-1;B.x=CW-B.r}}
+ colisao(P);colisao(C)}
+ if(du.conn&&du.conn.open&&(du.t++%2===0))du.conn.send({t:"s",bx:B.x,by:B.y,py:P.y,cy:C.y,a:g1,b:g2,p:du.pausa,g:golA});
+}else{
+ if(teclas.w||teclas.arrowup)P.y-=6;if(teclas.s||teclas.arrowdown)P.y+=6;P.y=Math.max(P.r,Math.min(CH-P.r,P.y));
+ if(du.conn&&du.conn.open&&(du.t++%2===0))du.conn.send({t:"y",y:P.y});
+ if(du.s){B.x=CW-du.s.bx;B.y=du.s.by;C.y=du.s.py;g1=du.s.b;g2=du.s.a;if(du.s.g>golA)golA=du.s.g;duPlacar()}
+}}
+function duGol(l){bip(l>0?880:200,.3);golA=60;duPlacar();
+if(g1>=meta||g2>=meta){acabou=true;const w=g1>=meta;
+ if(w&&!S.dev)S.moedas+=30;save();
+ $("st").textContent=(w?"Você venceu":"Seu amigo venceu")+"! Toque em Sair."+(w&&!S.dev?" +30 moedas.":"");
+ if(du.conn&&du.conn.open)du.conn.send({t:"fim",a:g1,b:g2});return}
+duSaque(l>0?-1:1)}
+function duDesenha(){
+const esv=du.host?null:true;
+campo();
+if(du.host){pintarJ(ctx,P.x,P.y,P.r);ctx.beginPath();ctx.arc(C.x,C.y,C.r,0,6.28);ctx.fillStyle="#ef4444";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke()}
+else{pintarJ(ctx,P.x,P.y,P.r);ctx.beginPath();ctx.arc(C.x,C.y,C.r,0,6.28);ctx.fillStyle="#ef4444";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke()}
+bolaDes(ctx,B.x,B.y,B.r,bolaCor());
+if(golA>0){ctx.save();ctx.globalAlpha=Math.min(1,golA/20);ctx.font="bold 110px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=10;ctx.strokeStyle="#111";ctx.strokeText("GOOOL!",CW/2,CH/2);ctx.fillStyle="#fbbf24";ctx.fillText("GOOOL!",CW/2,CH/2);ctx.restore();golA--}
+if(du.host&&du.pausa>0){ctx.fillStyle="#fff";ctx.font="bold 70px Arial";ctx.textAlign="center";ctx.fillText(Math.ceil(du.pausa/60),CW/2,CH/2+24)}
+if(!du.host&&du.s&&du.s.p>0){ctx.fillStyle="#fff";ctx.font="bold 70px Arial";ctx.textAlign="center";ctx.fillText(Math.ceil(du.s.p/60),CW/2,CH/2+24)}}
 let pen=null;
 function iniPen(){nomes();modo="pen";acabou=false;pen={g:[0,0],t:[0,0],vez:0,canto:-1,f:2,fase:"",sub:false,bx:400,by:440,ax:400,ay:150,anim:false,res:"",def:-1,defs:0,bxu:false};tela("jogo");$("vb").classList.add("oculto");$("bPa").classList.add("oculto");$("apUI").classList.add("oculto");$("penUI").classList.remove("oculto");$("ct").textContent="";penPrep();if(!rodando){rodando=true;requestAnimationFrame(loop)}}
 function penPrep(){pen.canto=-1;pen.f=2;pen.anim=false;pen.res="";pen.def=-1;pen.bx=400;pen.by=440;pen.fase=pen.vez===0?"chute":"defesa";$("forca").classList.toggle("oculto",pen.vez!==0);$("pl").textContent=nA+" "+pen.g[0]+" x "+pen.g[1]+" "+nB;$("pm").textContent=pen.vez===0?"Sua vez de cobrar: escolha o canto e a força.":"Defenda: escolha pra onde o goleiro pula.";$("st").textContent=""}
@@ -277,9 +370,9 @@ desGk(pen.anim&&pen.def>=0?[290,400,510][pen.def]:400);
 if(pen.anim){pen.bx+=(pen.ax-pen.bx)*.12;pen.by+=(pen.ay-pen.by)*.12}
 bolaDes(ctx,pen.bx,pen.by,Math.max(7,(pen.by-100)/20),bolaCor());
 ctx.fillStyle="#fff";ctx.font="bold 22px Arial";ctx.textAlign="center";ctx.fillText("DISPUTA DE PÊNALTIS",CW/2,36);if(pen.res){ctx.fillStyle=pen.res==="GOL"?"#22c55e":"#f87171";ctx.font="bold 52px Arial";ctx.fillText(pen.res==="GOL"?"GOOOL!":"DEFENDEU!",CW/2,400)}}
-function loop(){if(modo==="jogar"||modo==="cpu"){if(!pausado&&!acabou&&!contando)for(let i=0;i<(modo==="cpu"?velo:1)&&!acabou&&!contando;i++)passo();desPartida()}else if(modo==="pen"&&pen)desPen();if(modo!=="menu")requestAnimationFrame(loop);else rodando=false}
+function loop(){if(modo==="duelo"&&du){if(!acabou)duPasso();duDesenha()}else if(modo==="jogar"||modo==="cpu"){if(!pausado&&!acabou&&!contando)for(let i=0;i<(modo==="cpu"?velo:1)&&!acabou&&!contando;i++)passo();desPartida()}else if(modo==="pen"&&pen)desPen();if(modo!=="menu")requestAnimationFrame(loop);else rodando=false}
 document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;teclas[e.key.toLowerCase()]=true;if(e.key===" ")pausar()});document.addEventListener("keyup",e=>{teclas[e.key.toLowerCase()]=false});
-function mv(cy){if(modo!=="jogar"||pausado)return;const r=cv.getBoundingClientRect();P.y=Math.max(P.r,Math.min(CH-P.r,(cy-r.top)*(CH/r.height)))}
+function mv(cy){if((modo!=="jogar"&&modo!=="duelo")||pausado)return;const r=cv.getBoundingClientRect();P.y=Math.max(P.r,Math.min(CH-P.r,(cy-r.top)*(CH/r.height)))}
 cv.addEventListener("mousemove",e=>mv(e.clientY));cv.addEventListener("touchmove",e=>{e.preventDefault();mv(e.touches[0].clientY)},{passive:false});
 cv.addEventListener("click",e=>{if(modo!=="pen"||!pen||pen.fase!=="chute")return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*(CW/r.width);pen.canto=x<333?0:x<466?1:2});
 function aba(a){aba.a=a;["j","b","e","g","t","d","u"].forEach(k=>$("t"+k).className="");$("t"+{jog:"j",bola:"b",est:"e",gk:"g",tem:"t",dia:"d",uti:"u"}[a]).className="on";$("lm").textContent="🪙 "+(S.dev?"∞":S.moedas)+(S.cx>0?"   📦 "+S.cx:"");const box=$("lg");box.innerHTML="";
