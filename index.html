@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gol de Placa</title>
-<meta name="claude:search" content="Jogo de futebol de mesa em 2D chamado Gol de Placa, parecido com air hockey e pong. Você joga futebol ou ping-pong contra a CPU, disputa pênaltis, cumpre missões diárias num passe de batalha de 50 níveis com temporadas semanais como a Era Egípcia, e compra skins na loja. Tem modo desenvolvedor.">
+<meta name="claude:search" content="Jogo de futebol de mesa em 2D chamado Gol de Placa, parecido com air hockey e pong. Joga contra a CPU, em torneio mata-mata, em disputa de pênaltis ou em duelo online com um amigo (com aposta, revanche e emojis). Tem passe de batalha de 50 níveis com seis temporadas semanais, caixas, loja com ofertas do dia, power-ups, efeitos de gol, conquistas e perfil com estatísticas.">
 <style>
 :root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -34,6 +34,8 @@ canvas{width:min(96vw,800px);display:block;margin:6px auto;border:3px solid #fff
 @keyframes pbrilho{0%,100%{text-shadow:0 0 10px #fbbf24,0 0 24px #f59e0b}50%{text-shadow:0 0 22px #fde68a,0 0 48px #fbbf24}}
 @keyframes pconf{0%{transform:translateY(-12vh) rotate(0);opacity:1}100%{transform:translateY(112vh) rotate(720deg);opacity:.9}}
 @keyframes pfade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes emoup{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-30px) scale(1.2)}100%{transform:translateY(-35vh) scale(1);opacity:0}}
+#emoUI button{font-size:26px;padding:6px 12px}
 @keyframes tr{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg) scale(1.12)}75%{transform:rotate(14deg) scale(1.12)}}
 </style></head><body>
 
@@ -46,20 +48,24 @@ canvas{width:min(96vw,800px);display:block;margin:6px auto;border:3px solid #fff
 <div class="grid"><button class="p" onclick="iniciar('jogar')">▶ Jogar</button><button onclick="iniciar('cpu')">🤖 CPU x CPU</button>
 <button id="bPen" onclick="iniPen()">🥅 Pênaltis</button><button class="v" onclick="abrir('passe')">🎟 Passe</button>
 <button class="o" onclick="abrir('loja')">🛒 Loja</button><button onclick="abrir('config')">⚙ Config</button>
-<button onclick="abrir('conq')">🏆 Conquistas</button><button class="v" onclick="abrir('duelo')">🌐 Duelo online</button></div>
+<button onclick="abrir('conq')">🏆 Conquistas</button><button class="v" onclick="abrir('duelo')">🌐 Duelo online</button>
+<button class="o" onclick="abrir('torneio')">🏅 Torneio</button><button onclick="abrir('perfil')">👤 Perfil</button></div>
 <p class="msg" id="mM"></p></div>
 
 <div id="jogo" class="tela oculto">
 <div id="pl"></div><div id="ct"></div>
 <canvas id="cv" width="800" height="500"></canvas><div id="st"></div>
 <div id="bj"><button id="bPa" onclick="pausar()">Pausar</button><span id="vb" class="oculto"><button onclick="velo=1">1x</button><button onclick="velo=2">2x</button><button onclick="velo=4">4x</button></span><button onclick="sair()">Sair</button></div>
+<div id="pwUI" class="oculto"></div>
+<div id="emoUI" class="oculto"><button onclick="duEmo('👏')">👏</button><button onclick="duEmo('😂')">😂</button><button onclick="duEmo('😡')">😡</button><button onclick="duEmo('🔥')">🔥</button><button onclick="duEmo('😎')">😎</button></div>
+<div id="duRev" class="card oculto"><button class="p" onclick="duRev()">🔁 Revanche</button><div id="duRevM" class="msg"></div></div>
 <div id="apUI" class="card oculto"><div id="apm">Aposte moedas nesta partida:</div><button onclick="apostar(10)">10</button><button onclick="apostar(25)">25</button><button onclick="apostar(50)">50</button><button onclick="apostar(0)">Sem aposta</button></div>
 <div id="penUI" class="card oculto"><div id="pm"></div>
 <button onclick="pc(0)">⬅ Esquerda</button><button onclick="pc(1)">⬆ Centro</button><button onclick="pc(2)">Direita ➡</button>
 <div id="forca"><button onclick="pen.f=1">Fraco</button><button onclick="pen.f=2">Médio</button><button onclick="pen.f=3">Forte</button><br><button class="p" onclick="cobrar()">COBRAR</button></div></div></div>
 
 <div id="loja" class="tela oculto"><h2>🛒 Loja</h2><div id="lm" style="font-size:20px;color:#fbbf24"></div>
-<div class="chips"><button id="tj" onclick="aba('jog')">Jogador</button><button id="tb" onclick="aba('bola')">Bola</button><button id="te" onclick="aba('est')">Cenário</button><button id="tg" onclick="aba('gk')">Goleiro</button><button id="tt" onclick="aba('tem')">Temporada</button><button id="td" onclick="aba('dia')">Diárias</button><button id="tu" onclick="aba('uti')">Utilidades</button></div>
+<div class="chips"><button id="tj" onclick="aba('jog')">Jogador</button><button id="tb" onclick="aba('bola')">Bola</button><button id="te" onclick="aba('est')">Cenário</button><button id="tg" onclick="aba('gk')">Goleiro</button><button id="tt" onclick="aba('tem')">Temporada</button><button id="td" onclick="aba('dia')">Diárias</button><button id="tu" onclick="aba('uti')">Utilidades</button><button id="tf" onclick="aba('of')">⭐ Ofertas</button><button id="tx" onclick="aba('fx')">Efeitos</button></div>
 <div id="lg" class="card"></div><div id="lmsg" class="msg"></div><button onclick="abrir('menu')">Voltar</button></div>
 
 <div id="passe" class="tela oculto"><h2 id="pt">Passe</h2><div id="ptm" style="color:#fbbf24"></div><div id="pxp"></div>
@@ -78,13 +84,23 @@ canvas{width:min(96vw,800px);display:block;margin:6px auto;border:3px solid #fff
 <button onclick="abrir('menu')">Voltar</button></div>
 
 <div id="duelo" class="tela oculto"><h2>🌐 Duelo online</h2>
-<div class="card"><p>Jogue contra um amigo, cada um no seu celular. Os dois precisam estar com o jogo aberto e com internet.</p>
+<div id="duSala" class="card"><p>Jogue contra um amigo, cada um no seu celular. Os dois precisam estar com o jogo aberto e com internet.</p>
 <button class="p" onclick="duCriar()">Criar sala</button>
 <div id="duCod" style="font-size:44px;font-weight:900;letter-spacing:8px;color:#fbbf24;min-height:56px"></div>
 <hr style="border:0;border-top:1px solid #334155;margin:10px 0">
 <input id="duIn" placeholder="Código da sala" maxlength="5" autocomplete="off" style="width:170px;text-transform:uppercase;text-align:center;font-size:22px;letter-spacing:4px"><button class="o" onclick="duEntrar()">Entrar</button>
 <div id="duMsg" class="msg"></div></div>
+<div id="duLobby" class="card oculto"><h3 id="duQuem"></h3>
+<div id="duHost" class="oculto"><p>Modo:</p><button id="duMf" class="on" onclick="duSetModo('fut')">⚽ Partida</button><button id="duMp" onclick="duSetModo('pen')">🥅 Pênaltis</button>
+<p>Aposta (cada um paga e o vencedor leva tudo):</p><button onclick="duSetApo(0)">Sem</button><button onclick="duSetApo(25)">25</button><button onclick="duSetApo(50)">50</button><button onclick="duSetApo(100)">100</button>
+<div id="duSel" class="msg"></div><button class="p" onclick="duPropor()">Propor ao amigo</button></div>
+<div id="duGuest" class="oculto"><div id="duProp" class="msg">Aguardando o anfitrião escolher...</div><div id="duAcc" class="oculto"><button class="p" onclick="duAceitar(true)">Aceitar</button><button onclick="duAceitar(false)">Recusar</button></div></div>
+<div id="duLm" class="msg"></div></div>
 <button onclick="duFechar();abrir('menu')">Voltar</button></div>
+
+<div id="torneio" class="tela oculto"><h2>🏅 Torneio</h2><div id="tbox" class="card"></div><div id="tmsg" class="msg"></div><button onclick="abrir('menu')">Voltar</button></div>
+
+<div id="perfil" class="tela oculto"><h2>👤 Perfil</h2><div id="pfb" class="card"></div><button onclick="abrir('menu')">Voltar</button></div>
 
 <div id="conq" class="tela oculto"><h2>🏆 Conquistas</h2><div id="cq" class="card"></div><button onclick="abrir('menu')">Voltar</button></div>
 
@@ -102,16 +118,20 @@ cor:[["Azul","#3b82f6",0],["Vermelho","#dc2626",30],["Laranja","#f97316",30],["R
 forma:[["Redondo","r",0],["Quadrado","q",60],["Estrela","e",60],["Hexágono","x",60]],
 bola:[["Branca","#fff","#fff",0],["Roxa","#a855f7","#a855f7",40],["Fogo","#f97316","#dc2626",80],["Ouro","#facc15","#b45309",120],["Galáxia","#4c1d95","#22d3ee",150]],
 est:[{n:"Clássico",f:"#0b1220",a:"#16a34a",b:"#15803d",l:"#ffffffb0",p:0},{n:"Moderno",f:"#0f172a",a:"#0e7490",b:"#155e75",l:"#fff",p:80},{n:"Noturno",f:"#020617",a:"#14532d",b:"#052e16",l:"#ffffffcc",p:80},{n:"Futurista",f:"#020617",a:"#312e81",b:"#1e1b4b",l:"#22d3ee",p:-1}],
-gk:[["Padrão","#fde047","pad",0],["Ninja","#1f2937","nin",80],["Robô","#94a3b8","rob",80],["Verdão","#15803d","ver",-1],["Timão","#111827","tim",-1]]};
+gk:[["Padrão","#fde047","pad",0],["Ninja","#1f2937","nin",80],["Robô","#94a3b8","rob",80],["Verdão","#15803d","ver",-1],["Timão","#111827","tim",-1]],
+fx:[["Nenhum","n",0],["Confete no gol","conf",80],["Rastro de Fogo","fogo",100],["Arco-íris","arco",120]]};
 const TEMP=[
 {n:"Era Egípcia",cor:["Azul Lápis","#1d4ed8"],bola:["Escaravelho de Ouro","#facc15","#0e7490","esc"],gk:["Goleiro Faraó","#facc15","farao"],est:{id:"pir",n:"Pirâmide",f:"#431407",a:"#fcd34d",b:"#f59e0b",l:"#78350f"},jog:["Esfinge","esf"]},
 {n:"Temporada do Gelo",cor:["Gelo","#67e8f9"],bola:["Cristal","#e0f2fe","#0ea5e9"],gk:["Goleiro Yeti","#e2e8f0","yeti"],est:{id:"gelo",n:"Glacial",f:"#082f49",a:"#bae6fd",b:"#7dd3fc",l:"#0369a1"},jog:["Floco","flo"]},
-{n:"Temporada da Selva",cor:["Folha","#4ade80"],bola:["Jaguar","#facc15","#14532d"],gk:["Goleiro Onça","#ca8a04","onca"],est:{id:"sel",n:"Floresta",f:"#052e16",a:"#166534",b:"#14532d",l:"#bef264"},jog:["Pata","pat"]}];
+{n:"Temporada da Selva",cor:["Folha","#4ade80"],bola:["Jaguar","#facc15","#14532d"],gk:["Goleiro Onça","#ca8a04","onca"],est:{id:"sel",n:"Floresta",f:"#052e16",a:"#166534",b:"#14532d",l:"#bef264"},jog:["Pata","pat"]},
+{n:"Temporada do Espaço",cor:["Nebulosa","#a78bfa"],bola:["Meteoro","#e2e8f0","#7c3aed"],gk:["Goleiro Astronauta","#f1f5f9","astro"],est:{id:"esp",n:"Órbita",f:"#020617",a:"#1e1b4b",b:"#0f172a",l:"#a78bfa"},jog:["Alienígena","ali"]},
+{n:"Temporada do Vulcão",cor:["Lava","#f97316"],bola:["Magma","#fb923c","#7f1d1d"],gk:["Goleiro Magma","#b91c1c","magma"],est:{id:"vul",n:"Cratera",f:"#1c0a05",a:"#7c2d12",b:"#431407",l:"#fdba74"},jog:["Fênix","fen"]},
+{n:"Temporada do Oceano",cor:["Coral","#fb7185"],bola:["Pérola","#fdf2f8","#f9a8d4"],gk:["Goleiro Polvo","#a855f7","polvo"],est:{id:"oce",n:"Recife",f:"#082f49",a:"#0e7490",b:"#155e75",l:"#a5f3fc"},jog:["Tubarão","tub"]}];
 const T0=Date.UTC(2026,11,21);
 const MIS=[{id:"gols",t:"Marque 5 gols em partidas",m:5,x:100},{id:"gols2",t:"Marque 10 gols em partidas",m:10,x:150},{id:"vit",t:"Ganhe 1 partida",m:1,x:100},{id:"vit2",t:"Ganhe 3 partidas",m:3,x:150},{id:"dif",t:"Ganhe 1 partida no Médio ou Difícil",m:1,x:130},{id:"pen",t:"Marque 3 gols nos pênaltis",m:3,x:100},{id:"def",t:"Defenda 2 pênaltis",m:2,x:110},{id:"pvit",t:"Ganhe 1 disputa de pênaltis",m:1,x:120},{id:"jog",t:"Jogue 3 partidas",m:3,x:100},{id:"semsof",t:"Ganhe sem sofrer gol",m:1,x:140},{id:"ping",t:"Marque 5 pontos no ping-pong",m:5,x:100}];
 const PASSE=[];for(let i=0;i<50;i++){const n=i+1;let g={m:10+Math.floor(i/10)*5},p={m:20+Math.floor(i/10)*10};if(n==10)p={bola:1};if(n==20)p={gk:1};if(n==25)g={cor:1};if(n==30)p={jog:1};if(n==40)p={est:1};if(n==50){g={m:100};p={m:150}}PASSE.push({g,p})}
 [5,15,35,45].forEach(n=>{PASSE[n-1].g={cx:1}});PASSE[24].g={cor:1,cx:1};
-Object.assign(S,Object.assign({dd:-999,ds:0,dr:0,xpb:0,esc:0,bx:0,cof:0,cofd:null,cx:0,trs:0,trd:-999,cxi:{},cxu:{},apo:0,ach:{},sv:0,cpv:0,ult:[0,0]},S));
+Object.assign(S,Object.assign({dd:-999,ds:0,dr:0,xpb:0,esc:0,bx:0,cof:0,cofd:null,cx:0,trs:0,trd:-999,cxi:{},cxu:{},apo:0,ach:{},sv:0,cpv:0,ult:[0,0],pw:{fr:0,bg:0,rg:0},of:{d:-999,i:false,c:false},trof:0,est:{}},S));S.est=Object.assign({p:0,v:0,d:0,gf:0,gc:0,ms:0,pv:0,pd:0,dv:0,dd:0,tr:0,tj:0},S.est);S.pw=Object.assign({fr:0,bg:0,rg:0},S.pw);S.of=Object.assign({d:-999,i:false,c:false},S.of);S.sel=Object.assign({fx:0},S.sel);
 const dia=()=>Math.floor((Date.now()-T0)/864e5),tIdx=()=>Math.max(0,Math.floor(dia()/7)),TT=()=>TEMP[tIdx()%TEMP.length];
 function atual(){const t=tIdx();if(S.temp!==t){S.temp=t;S.px=0;S.pre=false;S.rec=[];S.tsk={};S.uso={};S.dia=-1}
 const d=dia();if(S.dia!==d||!S.mis.length){S.dia=d;S.mis=MIS.map(m=>m.id).sort(()=>Math.random()-.5).slice(0,6).map(id=>({id,v:0,ok:false}))}save()}
@@ -147,10 +167,13 @@ const hoje=()=>dia();
 const CX=[
 {cor:["Papiro","#fde68a"],bola:["Areia do Deserto","#fcd34d","#d97706"],gk:["Goleiro Escriba","#a16207","escr"],est:{n:"Oásis",f:"#042f2e",a:"#0f766e",b:"#115e59",l:"#fde68a"},jog:["Anúbis","#1e293b","🐺"]},
 {cor:["Neve","#e0f2fe"],bola:["Bola de Neve","#ffffff","#bae6fd"],gk:["Goleiro Pinguim","#1e293b","ping"],est:{n:"Aurora",f:"#020617",a:"#1e3a8a",b:"#312e81",l:"#a7f3d0"},jog:["Urso Polar","#f1f5f9","🐻"]},
-{cor:["Cipó","#166534"],bola:["Coco","#78350f","#451a03"],gk:["Goleiro Macaco","#92400e","mac"],est:{n:"Cachoeira",f:"#022c22",a:"#0e7490",b:"#14532d",l:"#bbf7d0"},jog:["Tucano","#111827","🦜"]}];
-const CXT=()=>CX[tIdx()%3];
+{cor:["Cipó","#166534"],bola:["Coco","#78350f","#451a03"],gk:["Goleiro Macaco","#92400e","mac"],est:{n:"Cachoeira",f:"#022c22",a:"#0e7490",b:"#14532d",l:"#bbf7d0"},jog:["Tucano","#111827","🦜"]},
+{cor:["Cometa","#38bdf8"],bola:["Planeta","#fb923c","#7c2d12"],gk:["Goleiro Alien","#4ade80","alien"],est:{n:"Lua",f:"#0f172a",a:"#64748b",b:"#475569",l:"#e2e8f0"},jog:["Foguete","#ef4444","🚀"]},
+{cor:["Brasa","#dc2626"],bola:["Obsidiana","#27272a","#52525b"],gk:["Goleiro Cinza","#78716c","cinza"],est:{n:"Fumaça",f:"#0c0a09",a:"#44403c",b:"#292524",l:"#a8a29e"},jog:["Dragão","#16a34a","🐉"]},
+{cor:["Alga","#15803d"],bola:["Bolha","#bae6fd","#38bdf8"],gk:["Goleiro Caranguejo","#ef4444","carang"],est:{n:"Abismo",f:"#020617",a:"#172554",b:"#1e3a8a",l:"#60a5fa"},jog:["Golfinho","#0ea5e9","🐬"]}];
+const CXT=()=>CX[tIdx()%TEMP.length];
 const pas=k=>S.uso[k]&&(S.tsk[k]||S.dev);
-const cxo=k=>S.cxu[k]&&(S.dev||S.cxi["t"+(tIdx()%3)+k]);
+const cxo=k=>S.cxu[k]&&(S.dev||S.cxi["t"+(tIdx()%TEMP.length)+k]);
 const CAIXA=[["m",35],["cor",20],["bola",15],["gk",12],["est",10],["jog",8]];
 const CONQ=[
 {id:"v1",n:"Estreia vitoriosa",d:"Ganhe sua primeira partida",r:"50 moedas",m:50},
@@ -158,10 +181,12 @@ const CONQ=[
 {id:"g10",n:"Artilheiro",d:"Faça 10 gols somando suas duas últimas partidas",r:"Cenário Futurista",k:"est3"},
 {id:"s10",n:"Sequência de ouro",d:"Ganhe 10 partidas seguidas",r:"Cenário Moderno",k:"est1"},
 {id:"pv5",n:"Rei dos pênaltis",d:"Ganhe 5 disputas de pênaltis seguidas",r:"Goleiro Verdão",k:"gk3"},
-{id:"def3",n:"Paredão",d:"Defenda 3 pênaltis na mesma disputa",r:"Goleiro Timão",k:"gk4"}];
+{id:"def3",n:"Paredão",d:"Defenda 3 pênaltis na mesma disputa",r:"Goleiro Timão",k:"gk4"},
+{id:"camp",n:"Campeão",d:"Vença um torneio contra a CPU",r:"100 moedas",m:100},
+{id:"duv",n:"Duelista",d:"Vença um duelo online",r:"60 moedas",m:60}];
 function toast(t){const d=document.createElement("div");d.className="tst";d.textContent=t;d.style.cssText="position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px) + "+document.querySelectorAll(".tst").length*58+"px);transform:translateX(-50%);background:#0b3d2b;border:2px solid #24e58b;color:#fff;padding:10px 16px;border-radius:14px;z-index:99;font-weight:700;max-width:92vw";document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
 function dar(id){if(S.ach[id])return;const c=CONQ.find(x=>x.id===id);if(!c)return;S.ach[id]=true;if(c.k&&!S.comp.includes(c.k))S.comp.push(c.k);if(c.m&&!S.dev)S.moedas+=c.m;save();toast("🏆 Conquista: "+c.n+" — "+c.r)}
-function conqPartida(w){S.sv=w?S.sv+1:0;if(w)dar("v1");if(S.sv>=10)dar("s10");if(esp==="futebol"){S.ult=[S.ult[1],g1];if(S.ult[0]+S.ult[1]>=10)dar("g10");if(S.gols>=50)dar("gl50")}}
+function conqPartida(w){S.est.p++;S.est[w?"v":"d"]++;S.est.gf+=g1;S.est.gc+=g2;S.sv=w?S.sv+1:0;S.est.ms=Math.max(S.est.ms,S.sv);if(w)dar("v1");if(S.sv>=10)dar("s10");if(esp==="futebol"){S.ult=[S.ult[1],g1];if(S.ult[0]+S.ult[1]>=10)dar("g10");if(S.gols>=50)dar("gl50")}}
 function rConq(){const b=$("cq");b.innerHTML="";const n=CONQ.filter(c=>S.ach[c.id]).length,h=document.createElement("h3");h.textContent=n+" de "+CONQ.length+" conquistas";b.appendChild(h);
 CONQ.forEach(c=>{const e=document.createElement("div"),ok=S.ach[c.id];e.className="mis"+(ok?" ok":"");e.textContent=(ok?"✔ ":"🔒 ")+c.n+": "+c.d+". Prêmio: "+c.r;b.appendChild(e)});
 const i=document.createElement("div");i.className="msg";i.textContent="Vitórias seguidas: "+S.sv+" | Disputas de pênaltis ganhas seguidas: "+S.cpv;b.appendChild(i)}
@@ -184,7 +209,7 @@ if(!S.dev)S.moedas-=15;S.dr++;
 const novo=20+Math.floor(Math.random()*13)*10;
 if(!S.dev)S.moedas+=novo;
 save();aba("dia");$("lmsg").textContent="Reroll: você ganhou "+novo+" moedas."}
-function sortearCaixa(){let sorte=Math.random()*100,acc=0,item=CAIXA[0];for(const it of CAIXA){acc+=it[1];if(sorte<acc){item=it;break}}const x=CXT(),k=item[0],chave="t"+(tIdx()%3)+k;
+function sortearCaixa(){let sorte=Math.random()*100,acc=0,item=CAIXA[0];for(const it of CAIXA){acc+=it[1];if(sorte<acc){item=it;break}}const x=CXT(),k=item[0],chave="t"+(tIdx()%TEMP.length)+k;
 if(k==="m"){const q=30+Math.floor(Math.random()*4)*10;if(!S.dev)S.moedas+=q;return{txt:"🪙 "+q+" moedas"}}
 const nome=k==="est"?"Cenário "+x.est.n:x[k][0];
 if(S.cxi[chave]){if(!S.dev)S.moedas+=40;return{txt:nome+" (repetido: +40 moedas)"}}
@@ -207,6 +232,9 @@ function utiUI(box){const L=[
 ["🔄 Trocar uma missão do dia (25, "+(3-(S.trd===dia()?S.trs:0))+" restantes)",()=>{atual();if(S.trd!==dia()){S.trd=dia();S.trs=0}if(S.trs>=3){$("lmsg").textContent="Limite de 3 trocas hoje.";return}const n=S.mis.findIndex(m=>!m.ok);if(n<0){$("lmsg").textContent="Todas já concluídas.";return}const usados=S.mis.map(m=>m.id),livres=MIS.map(m=>m.id).filter(i=>!usados.includes(i));if(!livres.length){$("lmsg").textContent="Sem missões livres.";return}if(!gasta(25))return;S.trs++;S.mis[n]={id:livres[Math.floor(Math.random()*livres.length)],v:0,ok:false};$("lmsg").textContent="Missão trocada!"}],
 ["📦 Comprar 1 caixa (80) — abre na hora",()=>{if(!gasta(80))return;ganharCaixa(1)}],
 ["📦 Comprar 5 caixas (350) — abre na hora",()=>{if(!gasta(350))return;ganharCaixa(5)}],
+["❄️ Congelar CPU por 3s (30) — você tem "+S.pw.fr,()=>{if(!gasta(30))return;S.pw.fr++;$("lmsg").textContent="Power-up guardado. Use durante a partida."}],
+["🧤 Raquete grande por 8s (30) — você tem "+S.pw.rg,()=>{if(!gasta(30))return;S.pw.rg++;$("lmsg").textContent="Power-up guardado. Use durante a partida."}],
+["⚽ Bola gigante por 5s (25) — você tem "+S.pw.bg,()=>{if(!gasta(25))return;S.pw.bg++;$("lmsg").textContent="Power-up guardado. Use durante a partida."}],
 ["🥅 Bola extra de pênalti (40) — você tem "+S.bx,()=>{if(!gasta(40))return;S.bx++;$("lmsg").textContent="Bola extra guardada: segunda chance quando você erra."}],
 ["🎲 Aposta: aparece antes de cada partida (10, 25 ou 50)",()=>{$("lmsg").textContent="Ao tocar em Jogar, escolha o valor. Ganhou, recebe o dobro."}],
 ["🛡 Escudo de série (50) — você tem "+S.esc,()=>{if(!gasta(50))return;S.esc++;$("lmsg").textContent="Escudo guardado."}],
@@ -238,30 +266,32 @@ let esp=S.esp==="pingpong"?"pingpong":"futebol",modo="menu",g1=0,g2=0,meta=5,dif
 const P={x:50,y:250,r:18},C={x:750,y:250,r:18},B={x:400,y:250,r:11,vx:5,vy:3},teclas={};
 const vence=()=>S.dev&&S.ganha;
 function bip(f,d){if(!S.som)return;try{const a=bip.a||(bip.a=new (window.AudioContext||window.webkitAudioContext)()),o=a.createOscillator(),g=a.createGain();o.type="square";o.frequency.value=f;g.gain.value=.08;g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
-function tela(id){["menu","jogo","loja","passe","config","conq","duelo"].forEach(t=>$(t).classList.toggle("oculto",t!==id))}
-function abrir(id){tela(id);if(id==="menu")menu();if(id==="loja")aba(aba.a||"jog");if(id==="passe")rPasse();if(id==="config")cfg();if(id==="conq")rConq()}
+function tela(id){["menu","jogo","loja","passe","config","conq","duelo","torneio","perfil"].forEach(t=>$(t).classList.toggle("oculto",t!==id));if(id!=="jogo")$("pwUI").classList.add("oculto")}
+function abrir(id){tela(id);if(id==="menu")menu();if(id==="loja")aba(aba.a||"jog");if(id==="passe")rPasse();if(id==="config")cfg();if(id==="conq")rConq();if(id==="torneio")rTorneio();if(id==="perfil")rPerfil();if(id==="duelo"&&!du){$("duSala").classList.remove("oculto");$("duLobby").classList.add("oculto");$("duCod").textContent="";duMsg("")}}
 function menu(){$("bF").className=esp==="futebol"?"on":"";$("bP").className=esp==="pingpong"?"on":"";$("bPen").classList.toggle("oculto",esp==="pingpong");$("meta").options[0].text=esp==="pingpong"?"1 ponto":"1 gol";$("meta").options[1].text=esp==="pingpong"?"3 pontos":"3 gols";$("meta").options[2].text=esp==="pingpong"?"5 pontos":"5 gols"}
 function setEsp(e){esp=e;S.esp=e;save();menu()}
 let tq=0,tt=0;function logo(){const t=Date.now();if(t-tt>2000)tq=0;tt=t;if(++tq>=5){tq=0;abrir("config")}}
 function nomes(){nA=$("n1").value.trim()||"VOCÊ";nB=$("n2").value.trim()||"CPU";dif=parseFloat($("dif").value);meta=parseInt($("meta").value)}
 function placar(){$("pl").textContent=nA+" "+g1+" x "+g2+" "+nB}
-function iniciar(m){nomes();ext=(m==="extremo");if(ext){dif=7;meta=5;m="jogar"}if(m==="cpu"){if(nA==="VOCÊ")nA="CPU 1";if(nB==="CPU")nB="CPU 2"}modo=m;g1=g2=0;acabou=false;pausado=false;velo=1;P.y=C.y=250;S.apo=0;tela("jogo");$("penUI").classList.add("oculto");$("apUI").classList.add("oculto");$("vb").classList.toggle("oculto",m!=="cpu");$("bPa").classList.remove("oculto");placar();$("st").textContent=m==="cpu"?"Assistindo CPU x CPU":ext?"Treino extremo: vença para ganhar 120 moedas":"Mova o mouse, arraste o dedo ou use W e S";rb(1);
-if(m==="jogar"){contando=true;$("ct").textContent="";$("apm").textContent="Aposte moedas nesta partida:";$("apUI").classList.remove("oculto")}else cont();
-if(!rodando){rodando=true;requestAnimationFrame(loop)}}
+function iniciar(m){nomes();if(tor&&tor.emJogo){nA=tor.nomes[0];nB=tor.nomes[tor.alive[1]];dif=[3.4,4.8,6.0][Math.min(tor.rod,2)];meta=3}ext=(m==="extremo");if(ext){dif=7;meta=5;m="jogar"}if(m==="cpu"){if(nA==="VOCÊ")nA="CPU 1";if(nB==="CPU")nB="CPU 2"}modo=m;g1=g2=0;acabou=false;pausado=false;velo=1;P.y=C.y=250;S.apo=0;pwT.fr=pwT.bg=pwT.rg=0;P.r=18;B.r=11;tela("jogo");$("penUI").classList.add("oculto");$("apUI").classList.add("oculto");$("vb").classList.toggle("oculto",m!=="cpu");$("bPa").classList.remove("oculto");placar();$("st").textContent=m==="cpu"?"Assistindo CPU x CPU":ext?"Treino extremo: vença para ganhar 120 moedas":"Mova o mouse, arraste o dedo ou use W e S";rb(1);
+if(m==="jogar"&&!(tor&&tor.emJogo)){contando=true;$("ct").textContent="";$("apm").textContent="Aposte moedas nesta partida:";$("apUI").classList.remove("oculto")}else cont();
+pwUI();if(!rodando){rodando=true;requestAnimationFrame(loop)}}
 function pausar(){if(acabou||contando)return;pausado=!pausado;$("bPa").textContent=pausado?"Continuar":"Pausar"}
 function rb(d){B.x=400;B.y=250;B.vx=5*d;B.vy=Math.random()*6-3}
 function cont(){contando=true;let n=3;$("ct").textContent=n;const iv=setInterval(()=>{n--;if(n>0){$("ct").textContent=n;bip(660,.1)}else{clearInterval(iv);$("ct").textContent="";contando=false;bip(1800,.25)}},1000)}
-function sair(){if(modo==="duelo")duFechar();if(modo==="jogar"||modo==="pen")atual();S.apo=0;modo="menu";rodando=false;contando=false;$("apUI").classList.add("oculto");abrir("menu")}
+function sair(){if(modo==="duelo"||modo==="duelpen")duFechar();if(modo==="jogar"||modo==="pen")atual();S.apo=0;
+if(tor&&tor.emJogo){if(!acabou)tor.res=false;tor.emJogo=false;modo="menu";rodando=false;contando=false;$("apUI").classList.add("oculto");torneioAvanca();return}
+modo="menu";rodando=false;contando=false;$("apUI").classList.add("oculto");$("emoUI").classList.add("oculto");$("duRev").classList.add("oculto");$("pwUI").classList.add("oculto");abrir("menu")}
 function colisao(p){const dx=B.x-p.x,dy=B.y-p.y,d=Math.hypot(dx,dy);if(d<B.r+p.r){const a=Math.atan2(dy,dx),v=Math.min(Math.hypot(B.vx,B.vy)+.6,11);B.vx=Math.cos(a)*v;B.vy=Math.sin(a)*v;bip(520,.06);B.x=p.x+Math.cos(a)*(p.r+B.r+1);B.y=p.y+Math.sin(a)*(p.r+B.r+1)}}
 function ia(p,lado){const vindo=lado?B.vx>0:B.vx<0;let alvo=B.y;if(dif>6&&vindo){const t=Math.abs((p.x-B.x)/B.vx);let q=Math.abs(B.y+B.vy*t)%(2*CH);if(q>CH)q=2*CH-q;alvo=q}if(dif<3&&!vindo)alvo=CH/2;const f=dif<3?40:dif<5?10:2,v=dif*(dif<3?.55:dif<5?.9:1);if(p.y<alvo-f)p.y+=v;if(p.y>alvo+f)p.y-=v;p.y=Math.max(p.r,Math.min(CH-p.r,p.y))}
-function gol(j){bip(j?880:200,.3);if(j){g1++;golA=60;if(modo==="jogar"){if(esp==="futebol"){S.gols++;ev("gols",1);ev("gols2",1)}else ev("ping",1)}}else g2++;placar();rb(j?-1:1);
+function gol(j){bip(j?880:200,.3);if(j){g1++;golA=60;fxBoom();if(modo==="jogar"){if(esp==="futebol"){S.gols++;ev("gols",1);ev("gols2",1)}else ev("ping",1)}}else g2++;placar();rb(j?-1:1);
 if(g1>=meta||g2>=meta){acabou=true;let ex="";if(modo==="jogar"){atual();ev("jog",1);const w=g1>=meta;
 if(S.apo){if(w&&!S.dev){S.moedas+=S.apo*2;ex+=" Aposta: +"+S.apo*2+" moedas."}S.apo=0}
 if(w&&esp==="futebol"){ev("vit",1);ev("vit2",1);if(dif>=4)ev("dif",1);if(g2===0)ev("semsof",1)}
 if(!S.dev){const g=g1*5+(w?10+(dif<3?5:dif<5?10:20):0);S.moedas+=g;ex+=" +"+g+" moedas."}
 if(ext&&w&&!S.dev){S.moedas+=120;ex+=" Treino extremo: +120 moedas."}
-conqPartida(w);save()}$("st").textContent=(g1>=meta?nA:nB)+" venceu! Toque em Sair."+ex}else cont()}
-function passo(){if(modo==="jogar"){if(teclas.w||teclas.arrowup)P.y-=6;if(teclas.s||teclas.arrowdown)P.y+=6;P.y=Math.max(P.r,Math.min(CH-P.r,P.y))}else ia(P,0);ia(C,1);B.x+=B.vx;B.y+=B.vy;
+if(tor&&tor.emJogo)tor.res=w;conqPartida(w);save()}$("st").textContent=(g1>=meta?nA:nB)+" venceu! Toque em Sair."+ex}else cont()}
+function passo(){if(modo==="jogar"){if(teclas.w||teclas.arrowup)P.y-=6;if(teclas.s||teclas.arrowdown)P.y+=6;P.y=Math.max(P.r,Math.min(CH-P.r,P.y))}else ia(P,0);if(modo==="jogar")pwPasso();if(!(modo==="jogar"&&pwT.fr>0))ia(C,1);B.x+=B.vx;B.y+=B.vy;
 if(B.y-B.r<=0||B.y+B.r>=CH){B.vy*=-1;bip(220,.05);B.y=Math.max(B.r,Math.min(CH-B.r,B.y))}
 const na=esp==="pingpong"||(B.y>GT&&B.y<GT+GA);
 if(B.x-B.r<=0){if(na&&!(modo==="jogar"&&vence()))gol(0);else{B.vx*=-1;B.x=B.r}}
@@ -271,91 +301,175 @@ if(esp==="pingpong"){ctx.fillStyle=E.id?E.a:"#1d4ed8";ctx.fillRect(0,0,CW,CH);if
 for(let i=0;i<10;i++){ctx.fillStyle=i%2?E.a:E.b;ctx.fillRect(i*80,0,80,CH)}if(E.id==="pir")pirs(ctx,CW,CH*.45);
 ctx.strokeStyle=E.l;ctx.lineWidth=3;ctx.strokeRect(2,2,CW-4,CH-4);ctx.beginPath();ctx.moveTo(CW/2,0);ctx.lineTo(CW/2,CH);ctx.stroke();ctx.beginPath();ctx.arc(CW/2,CH/2,60,0,6.28);ctx.stroke();ctx.fillStyle="rgba(255,255,255,.35)";ctx.fillRect(0,GT,12,GA);ctx.fillRect(CW-12,GT,12,GA)}
 function desPartida(){campo();if(modo==="jogar")pintarJ(ctx,P.x,P.y,P.r);else{ctx.beginPath();ctx.arc(P.x,P.y,P.r,0,6.28);ctx.fillStyle="#3b82f6";ctx.fill()}
-ctx.beginPath();ctx.arc(C.x,C.y,C.r,0,6.28);ctx.fillStyle="#ef4444";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke();bolaDes(ctx,B.x,B.y,B.r,bolaCor());
+ctx.beginPath();ctx.arc(C.x,C.y,C.r,0,6.28);ctx.fillStyle="#ef4444";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke();fxDraw(ctx);bolaDes(ctx,B.x,B.y,B.r,bolaCor());
 if(golA>0){ctx.save();ctx.globalAlpha=Math.min(1,golA/20);ctx.font="bold 110px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=10;ctx.strokeStyle="#111";const t=esp==="pingpong"?"PONTO!":"GOOOL!";ctx.strokeText(t,CW/2,CH/2);ctx.fillStyle="#fbbf24";ctx.fillText(t,CW/2,CH/2);ctx.restore();golA--}}
+
+let po=null,tor=null;
+const pwT={fr:0,bg:0,rg:0};
+const FXP=[],FXT=[];
+const EMO=["👏","😂","😡","🔥","😎"];
+const TIMES=["Trovão FC","Leões","Tigres","Dragões","Falcões","Lobos","Águias","Panteras","Raios","Tubarões","Ursos","Cobras"];
+function fxTipo(){return CAT.fx[S.sel.fx][1]}
+function fxBoom(){if(fxTipo()!=="conf")return;const cs=["#fbbf24","#a855f7","#24e58b","#22d3ee","#f97316","#ec4899"];for(let i=0;i<70;i++)FXP.push({x:CW/2,y:CH/2,vx:(Math.random()-.5)*14,vy:-Math.random()*12-2,c:cs[i%6],l:90+Math.random()*40})}
+function fxDraw(c,tr){const t=fxTipo();
+if(tr!==false&&(t==="fogo"||t==="arco")){FXT.push({x:B.x,y:B.y});if(FXT.length>16)FXT.shift();FXT.forEach((p,i)=>{const a=i/FXT.length;c.beginPath();c.arc(p.x,p.y,Math.max(1,B.r*a),0,6.28);c.fillStyle=t==="fogo"?"rgba(255,"+Math.round(60+150*a)+",0,"+(.55*a)+")":"hsla("+((i*25+Date.now()/8)%360)+",90%,60%,"+(.6*a)+")";c.fill()})}else if(tr!==false)FXT.length=0;
+for(let i=FXP.length-1;i>=0;i--){const p=FXP[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.l--;if(p.l<=0){FXP.splice(i,1);continue}c.fillStyle=p.c;c.fillRect(p.x,p.y,7,11)}}
+function pwUI(){const b=$("pwUI");b.innerHTML="";if(modo!=="jogar"){b.classList.add("oculto");return}b.classList.remove("oculto");
+[["fr","❄️ Congelar"],["rg","🧤 Raquete grande"],["bg","⚽ Bola gigante"]].forEach(k=>{const bt=document.createElement("button");bt.textContent=k[1]+" ("+S.pw[k[0]]+")";bt.className=S.pw[k[0]]>0?"o":"off";bt.onclick=()=>pwUsa(k[0]);b.appendChild(bt)})}
+function pwUsa(k){if(modo!=="jogar"||acabou||contando||pausado)return;if(S.pw[k]<=0||pwT[k]>0)return;S.pw[k]--;pwT[k]={fr:180,rg:480,bg:300}[k];save();bip(900,.15);pwUI()}
+function pwPasso(){if(pwT.fr>0)pwT.fr--;if(pwT.rg>0)pwT.rg--;if(pwT.bg>0)pwT.bg--;P.r=pwT.rg>0?28:18;B.r=pwT.bg>0?18:11}
+function rPerfil(){const b=$("pfb");b.innerHTML="";const e=S.est,nm=S.devN||($("n1").value.trim()||"VOCÊ");
+[["👤 Jogador",nm],["🪙 Moedas",S.dev?"∞":S.moedas],["🎟 Nível do passe",nivel()+" de 50"],["🏆 Conquistas",CONQ.filter(c=>S.ach[c.id]).length+" de "+CONQ.length],["🏅 Troféus de torneio",S.trof],["⚽ Partidas",e.p],["✅ Vitórias",e.v],["❌ Derrotas",e.d],["📈 Aproveitamento",e.p?Math.round(e.v*100/e.p)+"%":"—"],["🥅 Gols marcados",e.gf],["🧱 Gols sofridos",e.gc],["🔥 Melhor sequência de vitórias",e.ms],["🥅 Disputas de pênaltis ganhas",e.pv],["🥅 Disputas de pênaltis perdidas",e.pd],["🌐 Duelos online ganhos",e.dv],["🌐 Duelos online perdidos",e.dd],["🏅 Torneios jogados",e.tj],["🏅 Torneios vencidos",e.tr]].forEach(x=>{const d=document.createElement("div");d.className="mis";d.textContent=x[0]+": "+x[1];b.appendChild(d)})}
+function ofertaItem(){const L=[];CAT.cor.forEach((x,i)=>x[2]>0&&L.push({t:"cor",i,n:"Cor "+x[0],p:x[2]}));CAT.forma.forEach((x,i)=>x[2]>0&&L.push({t:"forma",i,n:"Forma "+x[0],p:x[2]}));CAT.bola.forEach((x,i)=>x[3]>0&&L.push({t:"bola",i,n:"Bola "+x[0],p:x[3]}));CAT.est.forEach((x,i)=>x.p>0&&L.push({t:"est",i,n:"Cenário "+x.n,p:x.p}));CAT.gk.forEach((x,i)=>x[3]>0&&L.push({t:"gk",i,n:"Goleiro "+x[0],p:x[3]}));CAT.fx.forEach((x,i)=>x[2]>0&&L.push({t:"fx",i,n:"Efeito "+x[0],p:x[2]}));
+const l=L.filter(x=>!tem(x.t+x.i));if(!l.length)return null;return l[Math.abs(dia())%l.length]}
+function ofertasUI(box){if(S.of.d!==dia())S.of={d:dia(),i:false,c:false};const h=document.createElement("h3");h.textContent="⭐ Ofertas de hoje (mudam todo dia)";box.appendChild(h);
+const it=ofertaItem(),d1=document.createElement("div");d1.className="mis";
+if(!it)d1.textContent="Sem oferta de item hoje: você já tem tudo!";
+else{const pre=Math.round(it.p*.6);d1.textContent=it.n+": de 🪙 "+it.p+" por 🪙 "+pre+" (-40%)";box.appendChild(d1);
+const b=document.createElement("button");b.className=S.of.i?"off":"o";b.textContent=S.of.i?"Comprado hoje ✔":"Comprar por 🪙 "+pre;b.onclick=()=>{if(S.of.i)return;if(!gasta(pre))return;S.comp.push(it.t+it.i);S.of.i=true;save();aba("of");$("lmsg").textContent=it.n+" comprado! Equipe na aba da categoria."};box.appendChild(b)}
+if(!it)box.appendChild(d1);
+const d2=document.createElement("div");d2.className="mis";d2.textContent="📦 Caixa da temporada por 🪙 50 (preço normal 80)";box.appendChild(d2);
+const b2=document.createElement("button");b2.className=S.of.c?"off":"v";b2.textContent=S.of.c?"Comprada hoje ✔":"Comprar caixa por 🪙 50";b2.onclick=()=>{if(S.of.c)return;if(!gasta(50))return;S.of.c=true;save();aba("of");ganharCaixa(1)};box.appendChild(b2)}
+function rodNome(){const f=Math.log2(tor.n)-tor.rod;return f<=1?"Final":f===2?"Semifinal":"Quartas de final"}
+function rTorneio(){const b=$("tbox");b.innerHTML="";$("tmsg").textContent="";
+const add=(t,c)=>{const d=document.createElement("div");d.className=c||"mis";d.textContent=t;b.appendChild(d)};
+if(!tor||!tor.ativo){const h=document.createElement("p");h.textContent="Mata-mata contra a CPU. Perdeu, está fora. Quanto mais times, maior o prêmio.";b.appendChild(h);
+[[4,40,150],[8,80,400]].forEach(o=>{const bt=document.createElement("button");bt.className="p";bt.textContent=o[0]+" times: entrada "+o[1]+" | prêmio "+o[2]+" + troféu";bt.onclick=()=>torneioIniciar(o[0],o[1],o[2]);b.appendChild(bt)});add("🏆 Troféus: "+S.trof,"msg");return}
+tor.hist.forEach(r=>{r.j.forEach(p=>add(r.nome+": "+tor.nomes[p[0]]+" x "+tor.nomes[p[1]]+" → "+tor.nomes[p[2]],"mis ok"))});
+if(tor.fim){add(tor.msg,"msg");const bt=document.createElement("button");bt.className="p";bt.textContent="Novo torneio";bt.onclick=()=>{tor=null;rTorneio()};b.appendChild(bt);return}
+add("Próxima fase: "+rodNome(),"msg");for(let i=0;i<tor.alive.length;i+=2)add(tor.nomes[tor.alive[i]]+" x "+tor.nomes[tor.alive[i+1]]+(i===0?"  ← seu jogo":""));
+const bt=document.createElement("button");bt.className="p";bt.textContent="▶ Jogar a partida";bt.onclick=torneioJogar;b.appendChild(bt)}
+function torneioIniciar(n,taxa,premio){if(!S.dev&&S.moedas<taxa){$("tmsg").textContent="Moedas insuficientes.";return}if(!S.dev)S.moedas-=taxa;
+const outros=TIMES.slice().sort(()=>Math.random()-.5).slice(0,n-1);
+tor={ativo:true,n,premio,nomes:[($("n1").value.trim()||"VOCÊ")].concat(outros),alive:[...Array(n).keys()],rod:0,hist:[],emJogo:false,res:null,fim:false,camp:false,msg:""};
+S.est.tj++;save();rTorneio()}
+function torneioJogar(){if(!tor||tor.fim)return;tor.emJogo=true;tor.res=null;iniciar("jogar")}
+function torneioAvanca(){if(!tor)return;const w=tor.res===true,prox=[],j=[],nome=rodNome(),p=tor.alive;
+for(let i=0;i<p.length;i+=2){const a=p[i],b=p[i+1];let v;if(a===0||b===0)v=w?0:(a===0?b:a);else v=Math.random()<.5?a:b;prox.push(v);j.push([a,b,v])}
+tor.hist.push({nome,j});tor.alive=prox;tor.rod++;
+if(!w){tor.fim=true;tor.msg="Você foi eliminado na fase: "+nome+"."}
+else if(prox.length===1){tor.fim=true;tor.camp=true;if(!S.dev)S.moedas+=tor.premio;S.trof++;S.est.tr++;tor.msg="🏆 CAMPEÃO! +"+(S.dev?0:tor.premio)+" moedas e 1 troféu.";dar("camp")}
+save();tela("torneio");rTorneio()}
 
 let du=null;
 const DUP="gdp-";
 function duCod(){const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
-function duFechar(){if(du){try{du.conn&&du.conn.close()}catch(e){}try{du.peer&&du.peer.destroy()}catch(e){}}du=null}
-function duMsg(t){$("duMsg").textContent=t}
+function duFechar(){if(du){try{du.conn&&du.conn.close()}catch(e){}try{du.peer&&du.peer.destroy()}catch(e){}}du=null;$("emoUI").classList.add("oculto");$("duRev").classList.add("oculto")}
+function duMsg(t){$("duMsg").textContent=t;$("duLm").textContent=t}
 function duCriar(){duFechar();if(typeof Peer==="undefined"){duMsg("Sem conexão com a internet para o duelo.");return}
 const cod=duCod();duMsg("Criando sala...");$("duCod").textContent="";
-const peer=new Peer(DUP+cod);du={host:true,peer,conn:null,cod,oy:250,t:0};
+const peer=new Peer(DUP+cod);du={host:true,peer,conn:null,cod,oy:250,t:0,cfg:{modo:"fut",apo:0}};
 peer.on("open",()=>{$("duCod").textContent=cod;duMsg("Passe esse código pro seu amigo e espere ele entrar.")});
 peer.on("error",e=>{if(e.type==="unavailable-id"){duCriar()}else duMsg("Erro na conexão: "+e.type)});
-peer.on("connection",c=>{if(du.conn){c.close();return}du.conn=c;duLig(c)})}
+peer.on("connection",c=>{if(du.conn){c.close();return}du.conn=c;c.on("open",()=>duLig(c))})}
 function duEntrar(){duFechar();if(typeof Peer==="undefined"){duMsg("Sem conexão com a internet para o duelo.");return}
 const cod=$("duIn").value.trim().toUpperCase();if(cod.length!==5){duMsg("O código tem 5 letras ou números.");return}
-duMsg("Entrando...");const peer=new Peer();du={host:false,peer,conn:null,cod,oy:250,t:0};
-peer.on("open",()=>{const c=peer.connect(DUP+cod,{reliable:false});du.conn=c;
+duMsg("Entrando...");const peer=new Peer();du={host:false,peer,conn:null,cod,oy:250,t:0,cfg:{modo:"fut",apo:0}};
+peer.on("open",()=>{const c=peer.connect(DUP+cod,{reliable:true});du.conn=c;
 const to=setTimeout(()=>{if(du&&!du.ok){duMsg("Não achei essa sala. Confira o código.");duFechar()}},9000);
-c.on("open",()=>{du.ok=true;clearTimeout(to);duLig(c)})});
+c.on("open",()=>{clearTimeout(to);duLig(c)})});
 peer.on("error",e=>{duMsg(e.type==="peer-unavailable"?"Sala não encontrada. Confira o código.":"Erro na conexão: "+e.type)})}
-function duLig(c){du.ok=true;
-c.on("data",d=>duRecebe(d));
-c.on("close",()=>{if(du&&modo==="duelo"&&!acabou){acabou=true;$("st").textContent="Seu amigo saiu da partida. Toque em Sair."}duMsg("Conexão encerrada.")});
-if(du.host){c.send({t:"oi",n:$("n1").value.trim()||"VOCÊ"});duIniciar()}
-else{c.send({t:"oi",n:$("n1").value.trim()||"VOCÊ"});duIniciar()}}
-function duIniciar(){nomes();modo="duelo";esp="futebol";meta=5;g1=g2=0;acabou=false;pausado=false;contando=false;du.nome=du.nome||"AMIGO";
-P.y=250;C.y=250;du.oy=250;B.x=400;B.y=250;B.vx=0;B.vy=0;
-tela("jogo");$("penUI").classList.add("oculto");$("apUI").classList.add("oculto");$("vb").classList.add("oculto");$("bPa").classList.add("oculto");
-$("pl").textContent="Duelo online";$("st").textContent=du.host?"Você é o time da esquerda. Aguardando início...":"Você é o time da direita (aparece à esquerda na sua tela).";
-if(du.host){duSaque(1);du.ctn=3;du.tc=0}
-if(!rodando){rodando=true;requestAnimationFrame(loop)}}
-function duSaque(d){B.x=400;B.y=250;B.vx=5*d;B.vy=Math.random()*6-3;du.pausa=180}
+function duLig(c){du.ok=true;c.on("data",d=>duRecebe(d));
+c.on("close",()=>{if(!du)return;if((modo==="duelo"||modo==="duelpen")&&!acabou){acabou=true;$("st").textContent="Seu amigo saiu da partida. Toque em Sair."}duMsg("Conexão encerrada.")});
+c.send({t:"oi",n:($("n1").value.trim()||"VOCÊ").slice(0,14)});duLobby()}
+function duLobby(){$("duSala").classList.add("oculto");$("duLobby").classList.remove("oculto");$("duQuem").textContent="Conectado com "+(du.nome||"seu amigo")+"!";
+$("duHost").classList.toggle("oculto",!du.host);$("duGuest").classList.toggle("oculto",du.host);$("duAcc").classList.add("oculto");duSelTxt()}
+function duSetModo(m){du.cfg.modo=m;$("duMf").className=m==="fut"?"on":"";$("duMp").className=m==="pen"?"on":"";duSelTxt()}
+function duSetApo(v){du.cfg.apo=v;duSelTxt()}
+function duSelTxt(){$("duSel").textContent=(du.cfg.modo==="pen"?"Pênaltis":"Partida até 5 gols")+" | Aposta: "+(du.cfg.apo?du.cfg.apo+" moedas cada":"nenhuma")}
+function duPodePagar(v){return S.dev||S.moedas>=v}
+function duPropor(){if(!du||!du.conn||!du.conn.open){duMsg("Sem conexão.");return}if(!duPodePagar(du.cfg.apo)){duMsg("Você não tem moedas pra essa aposta.");return}du.conn.send({t:"cfg",m:du.cfg.modo,a:du.cfg.apo});duMsg("Proposta enviada. Aguardando o amigo...")}
+function duProposta(){const c=du.cfg;$("duProp").textContent=(du.nome||"Seu amigo")+" propõe: "+(c.modo==="pen"?"disputa de pênaltis":"partida até 5 gols")+" | Aposta: "+(c.apo?c.apo+" moedas cada (o vencedor leva tudo)":"nenhuma");
+if(!duPodePagar(c.apo)){$("duProp").textContent+=". Você não tem moedas pra essa aposta.";$("duAcc").classList.add("oculto");du.conn.send({t:"no",r:"moedas"});return}$("duAcc").classList.remove("oculto")}
+function duAceitar(s){$("duAcc").classList.add("oculto");if(s){$("duProp").textContent="Aceito! Começando...";du.conn.send({t:"ok"})}else{$("duProp").textContent="Você recusou. Aguardando nova proposta...";du.conn.send({t:"no"})}}
+function duComecar(){du.revL=du.revR=false;$("duRev").classList.add("oculto");$("duRevM").textContent="";if(du.cfg.apo&&!S.dev)S.moedas-=du.cfg.apo;save();$("emoUI").classList.remove("oculto");if(du.cfg.modo==="pen")opIniciar();else duIniciar()}
 function duRecebe(d){if(!du||!d)return;
-if(d.t==="oi"){du.nome=String(d.n||"AMIGO").slice(0,14);duNomes();return}
-if(d.t==="y"){du.oy=Math.max(C.r,Math.min(CH-C.r,+d.y||250));return}
-if(d.t==="s"&&!du.host){du.s=d;return}
-if(d.t==="fim"&&!du.host){acabou=true;g1=d.b;g2=d.a;duPlacar();$("st").textContent=(d.b>d.a?"Você venceu":"Seu amigo venceu")+"! Toque em Sair."+(d.b>d.a&&!S.dev?" +30 moedas.":"");if(d.b>d.a&&!S.dev){S.moedas+=30}save();return}}
-function duNomes(){const a=$("n1").value.trim()||"VOCÊ";nA=a;nB=du.nome||"AMIGO";duPlacar()}
+switch(d.t){
+case"oi":du.nome=String(d.n||"AMIGO").slice(0,14);$("duQuem").textContent="Conectado com "+du.nome+"!";return;
+case"cfg":if(!du.host){du.cfg={modo:d.m==="pen"?"pen":"fut",apo:Math.max(0,Math.min(100,Math.floor(+d.a)||0))};duProposta()}return;
+case"ok":if(du.host){if(!duPodePagar(du.cfg.apo)){duMsg("Você não tem moedas pra essa aposta.");du.conn.send({t:"no",r:"host"});return}du.conn.send({t:"go"});duComecar()}return;
+case"no":duMsg(d.r==="moedas"?"Seu amigo não tem moedas pra essa aposta.":d.r==="host"?"O anfitrião está sem moedas.":"Seu amigo recusou a proposta.");return;
+case"go":if(!du.host)duComecar();return;
+case"rev":du.revR=true;$("duRevM").textContent="Seu amigo quer revanche!";duCheckRev();return;
+case"emo":duEmoMostra(d.e);return;
+case"y":du.oy=Math.max(C.r,Math.min(CH-C.r,+d.y||250));return;
+case"s":if(!du.host)du.s=d;return;
+case"fim":if(!du.host&&modo==="duelo"&&!acabou){g1=+d.b||0;g2=+d.a||0;duPlacar();duFim(g1>g2)}return;
+case"pn":if(!du.host&&po){po.g=[+d.g[0]||0,+d.g[1]||0];po.t=[+d.tt[0]||0,+d.tt[1]||0];po.vez=d.v===1?1:0;opPrep()}return;
+case"pk":case"pd":if(du.host&&po)opRecebeEscolha(d.t,d);return;
+case"pr":if(!du.host&&po&&pen&&!pen.anim)opAnim(Math.max(0,Math.min(2,Math.floor(+d.c)||0)),Math.max(0,Math.min(2,Math.floor(+d.d)||0)),!!d.gf);return;
+case"pfim":if(!du.host&&po&&!acabou){po.g=[+d.g[0]||0,+d.g[1]||0];opFim(d.w===1?1:0)}return}}
+function duRev(){if(!du||du.revL)return;if(!duPodePagar(du.cfg.apo)){$("duRevM").textContent="Você não tem moedas pra revanche com essa aposta.";return}du.revL=true;if(du.conn&&du.conn.open)du.conn.send({t:"rev"});$("duRevM").textContent="Aguardando o amigo...";duCheckRev()}
+function duCheckRev(){if(du&&du.host&&du.revL&&du.revR&&du.conn&&du.conn.open){du.conn.send({t:"go"});duComecar()}}
+function duEmo(e){if(!du||!du.conn||!du.conn.open||!EMO.includes(e))return;du.conn.send({t:"emo",e});duEmoMostra(e)}
+function duEmoMostra(e){if(!EMO.includes(e))return;const s=document.createElement("div");s.textContent=e;s.style.cssText="position:fixed;bottom:22vh;left:"+(20+Math.random()*60)+"vw;font-size:56px;z-index:96;pointer-events:none;animation:emoup 2s forwards";document.body.appendChild(s);setTimeout(()=>s.remove(),2100)}
+function duFim(w){acabou=true;S.est[w?"dv":"dd"]++;let ex="";if(w){if(!S.dev){S.moedas+=30;ex+=" +30 moedas.";if(du.cfg.apo){S.moedas+=du.cfg.apo*2;ex+=" Aposta: +"+du.cfg.apo*2+" moedas."}}dar("duv")}
+save();$("st").textContent=(w?"Você venceu":"Seu amigo venceu")+"!"+ex+" Toque em Sair ou peça revanche.";$("duRev").classList.remove("oculto");$("duRevM").textContent=""}
+function duNomes(){duPlacar()}
 function duPlacar(){$("pl").textContent=(nA||"VOCÊ")+" "+g1+" x "+g2+" "+(nB||"AMIGO")}
+function duIniciar(){nA=$("n1").value.trim()||"VOCÊ";nB=du.nome||"AMIGO";modo="duelo";esp="futebol";meta=5;g1=g2=0;acabou=false;pausado=false;contando=false;golA=0;
+P.y=250;C.y=250;P.r=18;B.r=11;du.oy=250;du.s=null;du.gb=false;B.x=400;B.y=250;B.vx=0;B.vy=0;
+tela("jogo");$("penUI").classList.add("oculto");$("apUI").classList.add("oculto");$("vb").classList.add("oculto");$("bPa").classList.add("oculto");$("ct").textContent="";
+duPlacar();$("st").textContent="Mova o mouse ou arraste o dedo pra mexer sua raquete. Primeiro a fazer 5 gols vence.";
+if(du.host)duSaque(1);if(!rodando){rodando=true;requestAnimationFrame(loop)}}
+function duSaque(d){B.x=400;B.y=250;B.vx=5*d;B.vy=Math.random()*6-3;du.pausa=180}
 function duPasso(){
-if(du.host){
- if(teclas.w||teclas.arrowup)P.y-=6;if(teclas.s||teclas.arrowdown)P.y+=6;P.y=Math.max(P.r,Math.min(CH-P.r,P.y));
- C.y=du.oy;
- if(du.pausa>0){du.pausa--;if(du.pausa===0){}}else{
+if(teclas.w||teclas.arrowup)P.y-=6;if(teclas.s||teclas.arrowdown)P.y+=6;P.y=Math.max(P.r,Math.min(CH-P.r,P.y));
+if(du.host){C.y=du.oy;
+ if(du.pausa>0){du.pausa--}else{
  B.x+=B.vx;B.y+=B.vy;
  if(B.y-B.r<=0||B.y+B.r>=CH){B.vy*=-1;bip(220,.05);B.y=Math.max(B.r,Math.min(CH-B.r,B.y))}
  const na=B.y>GT&&B.y<GT+GA;
  if(B.x-B.r<=0){if(na){g2++;duGol(-1)}else{B.vx*=-1;B.x=B.r}}
- if(B.x+B.r>=CW){if(na){g1++;duGol(1)}else{B.vx*=-1;B.x=CW-B.r}}
+ if(!acabou&&B.x+B.r>=CW){if(na){g1++;duGol(1)}else{B.vx*=-1;B.x=CW-B.r}}
  colisao(P);colisao(C)}
- if(du.conn&&du.conn.open&&(du.t++%2===0))du.conn.send({t:"s",bx:B.x,by:B.y,py:P.y,cy:C.y,a:g1,b:g2,p:du.pausa,g:golA});
+ if(du.conn&&du.conn.open&&(du.t++%2===0))du.conn.send({t:"s",bx:B.x,by:B.y,py:P.y,a:g1,b:g2,p:du.pausa,g:golA});
 }else{
- if(teclas.w||teclas.arrowup)P.y-=6;if(teclas.s||teclas.arrowdown)P.y+=6;P.y=Math.max(P.r,Math.min(CH-P.r,P.y));
  if(du.conn&&du.conn.open&&(du.t++%2===0))du.conn.send({t:"y",y:P.y});
- if(du.s){B.x=CW-du.s.bx;B.y=du.s.by;C.y=du.s.py;g1=du.s.b;g2=du.s.a;if(du.s.g>golA)golA=du.s.g;duPlacar()}
+ if(du.s){B.x=CW-(+du.s.bx||400);B.y=+du.s.by||250;C.y=+du.s.py||250;g1=+du.s.b||0;g2=+du.s.a||0;if(du.s.g>0&&!du.gb){du.gb=true;golA=+du.s.g;fxBoom()}if(!(du.s.g>0))du.gb=false;duPlacar()}
 }}
-function duGol(l){bip(l>0?880:200,.3);golA=60;duPlacar();
-if(g1>=meta||g2>=meta){acabou=true;const w=g1>=meta;
- if(w&&!S.dev)S.moedas+=30;save();
- $("st").textContent=(w?"Você venceu":"Seu amigo venceu")+"! Toque em Sair."+(w&&!S.dev?" +30 moedas.":"");
- if(du.conn&&du.conn.open)du.conn.send({t:"fim",a:g1,b:g2});return}
+function duGol(l){bip(l>0?880:200,.3);golA=60;fxBoom();duPlacar();
+if(g1>=meta||g2>=meta){if(du.conn&&du.conn.open)du.conn.send({t:"fim",a:g1,b:g2});duFim(g1>=meta);return}
 duSaque(l>0?-1:1)}
-function duDesenha(){
-const esv=du.host?null:true;
-campo();
-if(du.host){pintarJ(ctx,P.x,P.y,P.r);ctx.beginPath();ctx.arc(C.x,C.y,C.r,0,6.28);ctx.fillStyle="#ef4444";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke()}
-else{pintarJ(ctx,P.x,P.y,P.r);ctx.beginPath();ctx.arc(C.x,C.y,C.r,0,6.28);ctx.fillStyle="#ef4444";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke()}
-bolaDes(ctx,B.x,B.y,B.r,bolaCor());
+function duDesenha(){campo();pintarJ(ctx,P.x,P.y,P.r);ctx.beginPath();ctx.arc(C.x,C.y,C.r,0,6.28);ctx.fillStyle="#ef4444";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke();
+fxDraw(ctx);bolaDes(ctx,B.x,B.y,B.r,bolaCor());
 if(golA>0){ctx.save();ctx.globalAlpha=Math.min(1,golA/20);ctx.font="bold 110px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=10;ctx.strokeStyle="#111";ctx.strokeText("GOOOL!",CW/2,CH/2);ctx.fillStyle="#fbbf24";ctx.fillText("GOOOL!",CW/2,CH/2);ctx.restore();golA--}
-if(du.host&&du.pausa>0){ctx.fillStyle="#fff";ctx.font="bold 70px Arial";ctx.textAlign="center";ctx.fillText(Math.ceil(du.pausa/60),CW/2,CH/2+24)}
-if(!du.host&&du.s&&du.s.p>0){ctx.fillStyle="#fff";ctx.font="bold 70px Arial";ctx.textAlign="center";ctx.fillText(Math.ceil(du.s.p/60),CW/2,CH/2+24)}}
+const p=du.host?du.pausa:(du.s?+du.s.p:0);if(p>0&&!acabou){ctx.fillStyle="#fff";ctx.font="bold 70px Arial";ctx.textAlign="center";ctx.fillText(Math.ceil(p/60),CW/2,CH/2+24)}}
+function opIniciar(){modo="duelpen";esp="futebol";acabou=false;pausado=false;contando=false;nA=$("n1").value.trim()||"VOCÊ";nB=du.nome||"AMIGO";
+po={g:[0,0],t:[0,0],sub:false,vez:0,kc:null,kf:2,dd:null,busy:false};
+pen={g:[0,0],t:[0,0],vez:0,canto:-1,f:2,fase:"x",bx:400,by:440,ax:400,ay:150,anim:false,res:"",def:-1,defs:0,bxu:false,sub:false};
+tela("jogo");$("vb").classList.add("oculto");$("bPa").classList.add("oculto");$("apUI").classList.add("oculto");$("penUI").classList.remove("oculto");$("ct").textContent="";$("pl").textContent=nA+" 0 x 0 "+nB;$("pm").textContent="Preparando a disputa...";$("st").textContent="";$("forca").classList.add("oculto");
+if(!rodando){rodando=true;requestAnimationFrame(loop)}
+if(du.host)setTimeout(opRodada,800)}
+function opRodada(){if(!du||!po||acabou)return;po.busy=false;if(du.conn&&du.conn.open)du.conn.send({t:"pn",v:po.vez,g:po.g,tt:po.t});opPrep()}
+function opPrep(){const me=du.host?0:1,k=po.vez===me;po.kc=null;po.dd=null;po.busy=false;
+pen.vez=k?0:1;pen.g=[po.g[me],po.g[1-me]];pen.t=[po.t[me],po.t[1-me]];pen.canto=-1;pen.f=2;pen.anim=false;pen.res="";pen.def=-1;pen.bx=400;pen.by=440;pen.fase=k?"chute":"defesa";
+$("forca").classList.toggle("oculto",!k);$("pl").textContent=nA+" "+pen.g[0]+" x "+pen.g[1]+" "+nB;$("pm").textContent=k?"Sua vez de cobrar: escolha o canto e a força.":"Defenda: escolha pra onde o goleiro pula.";$("st").textContent=""}
+function opPc(i){if(!pen||!po||acabou)return;if(pen.fase==="chute")pen.canto=i;else if(pen.fase==="defesa"){pen.fase="x";$("st").textContent="Aguardando o chute...";opEnvia("pd",{d:i})}}
+function opCobrar(){if(!pen||!po||pen.fase!=="chute")return;if(pen.canto<0){$("st").textContent="Escolha o canto.";return}pen.fase="x";$("st").textContent="Aguardando o goleiro...";opEnvia("pk",{c:pen.canto,f:pen.f})}
+function opEnvia(tipo,dados){if(du.host)opRecebeEscolha(tipo,dados);else if(du.conn&&du.conn.open)du.conn.send(Object.assign({t:tipo},dados))}
+function opRecebeEscolha(tipo,d){if(po.busy)return;if(tipo==="pk"){po.kc=Math.max(0,Math.min(2,Math.floor(+d.c)||0));po.kf=Math.max(1,Math.min(3,Math.floor(+d.f)||2))}else po.dd=Math.max(0,Math.min(2,Math.floor(+d.d)||0));
+if(po.kc!==null&&po.dd!==null){po.busy=true;const gf=calc(po.kc,po.dd,po.kf);if(du.conn&&du.conn.open)du.conn.send({t:"pr",c:po.kc,d:po.dd,gf});opAnim(po.kc,po.dd,gf)}}
+function opAnim(c,d,gf){const me=du.host?0:1;pen.def=d;pen.res=gf?"GOL":"DEFENDEU";pen.ax=[290,400,510][c];pen.ay=gf?140:175;pen.anim=true;pen.fase="x";$("forca").classList.add("oculto");$("st").textContent="";
+setTimeout(()=>{if(!po||!pen)return;if(gf){po.g[po.vez]++;fxBoom()}po.t[po.vez]++;pen.g=[po.g[me],po.g[1-me]];pen.t=[po.t[me],po.t[1-me]];$("pl").textContent=nA+" "+pen.g[0]+" x "+pen.g[1]+" "+nB;bip(gf?880:200,.3);if(du&&du.host)setTimeout(opProx,1500)},900)}
+function opProx(){if(!du||!po||acabou)return;const a=po.g[0],b=po.g[1],ta=po.t[0],tb=po.t[1];let fim=false;
+if(!po.sub){if(a>b+(5-tb)||b>a+(5-ta))fim=true;if(ta>=5&&tb>=5){if(a!==b)fim=true;else po.sub=true}}else if(ta===tb&&a!==b)fim=true;
+if(fim){const w=a>b?0:1;if(du.conn&&du.conn.open)du.conn.send({t:"pfim",g:po.g,w});opFim(w);return}
+po.vez=ta<=tb?0:1;if(ta===tb)po.vez=0;opRodada()}
+function opFim(w){const me=du.host?0:1;pen.g=[po.g[me],po.g[1-me]];pen.fase="x";$("forca").classList.add("oculto");$("pl").textContent=nA+" "+pen.g[0]+" x "+pen.g[1]+" "+nB;$("pm").textContent=(w===me?nA:nB)+" venceu a disputa por "+Math.max(po.g[0],po.g[1])+" a "+Math.min(po.g[0],po.g[1])+"!";duFim(w===me)}
 let pen=null;
 function iniPen(){nomes();modo="pen";acabou=false;pen={g:[0,0],t:[0,0],vez:0,canto:-1,f:2,fase:"",sub:false,bx:400,by:440,ax:400,ay:150,anim:false,res:"",def:-1,defs:0,bxu:false};tela("jogo");$("vb").classList.add("oculto");$("bPa").classList.add("oculto");$("apUI").classList.add("oculto");$("penUI").classList.remove("oculto");$("ct").textContent="";penPrep();if(!rodando){rodando=true;requestAnimationFrame(loop)}}
 function penPrep(){pen.canto=-1;pen.f=2;pen.anim=false;pen.res="";pen.def=-1;pen.bx=400;pen.by=440;pen.fase=pen.vez===0?"chute":"defesa";$("forca").classList.toggle("oculto",pen.vez!==0);$("pl").textContent=nA+" "+pen.g[0]+" x "+pen.g[1]+" "+nB;$("pm").textContent=pen.vez===0?"Sua vez de cobrar: escolha o canto e a força.":"Defenda: escolha pra onde o goleiro pula.";$("st").textContent=""}
-function pc(i){if(!pen)return;if(pen.fase==="chute")pen.canto=i;else if(pen.fase==="defesa"){pen.fase="x";res(vence()?i:Math.floor(Math.random()*3),i,2)}}
-function cobrar(){if(!pen||pen.fase!=="chute")return;if(pen.canto<0){$("st").textContent="Escolha o canto.";return}pen.fase="x";let d=Math.floor(Math.random()*3);if(vence())d=(pen.canto+1+Math.floor(Math.random()*2))%3;res(pen.canto,d,pen.f)}
+function pc(i){if(modo==="duelpen"){opPc(i);return}if(!pen)return;if(pen.fase==="chute")pen.canto=i;else if(pen.fase==="defesa"){pen.fase="x";res(vence()?i:Math.floor(Math.random()*3),i,2)}}
+function cobrar(){if(modo==="duelpen"){opCobrar();return}if(!pen||pen.fase!=="chute")return;if(pen.canto<0){$("st").textContent="Escolha o canto.";return}pen.fase="x";let d=Math.floor(Math.random()*3);if(vence())d=(pen.canto+1+Math.floor(Math.random()*2))%3;res(pen.canto,d,pen.f)}
 function calc(canto,def,f){let gf=true;if(canto===def)gf=Math.random()<(f===3?.4:f===2?.25:.1);if(f===3&&Math.random()<.08)gf=false;return gf}
 function res(canto,def,f){let gf=calc(canto,def,f);if(vence())gf=pen.vez===0;
 if(!gf&&pen.vez===0&&S.bx>0&&!pen.bxu){S.bx--;pen.bxu=true;save();toast("🥅 Bola extra: segunda chance!");gf=calc(canto,def,f)}
 pen.def=def;pen.res=gf?"GOL":"DEFENDEU";pen.ax=[290,400,510][canto];pen.ay=gf?140:175;pen.anim=true;$("forca").classList.add("oculto");
-setTimeout(()=>{if(gf){pen.g[pen.vez]++;if(pen.vez===0)ev("pen",1)}else if(pen.vez===1){ev("def",1);pen.defs++;if(pen.defs>=3)dar("def3")}pen.t[pen.vez]++;bip(gf?880:200,.3);$("pl").textContent=nA+" "+pen.g[0]+" x "+pen.g[1]+" "+nB;setTimeout(prox,1500)},900)}
+setTimeout(()=>{if(gf){pen.g[pen.vez]++;fxBoom();if(pen.vez===0)ev("pen",1)}else if(pen.vez===1){ev("def",1);pen.defs++;if(pen.defs>=3)dar("def3")}pen.t[pen.vez]++;bip(gf?880:200,.3);$("pl").textContent=nA+" "+pen.g[0]+" x "+pen.g[1]+" "+nB;setTimeout(prox,1500)},900)}
 function prox(){const a=pen.g[0],b=pen.g[1],ta=pen.t[0],tb=pen.t[1];let fim=false;
 if(!pen.sub){if(a>b+(5-tb)||b>a+(5-ta))fim=true;if(ta>=5&&tb>=5){if(a!==b)fim=true;else pen.sub=true}}else if(ta===tb&&a!==b)fim=true;
-if(fim){acabou=true;pen.fase="x";if(a>b){atual();ev("pvit",1);S.cpv++;if(S.cpv>=5)dar("pv5");if(!S.dev)S.moedas+=20;save()}else{S.cpv=0;save()}$("pm").textContent=(a>b?nA:nB)+" venceu a disputa por "+Math.max(a,b)+" a "+Math.min(a,b)+"!";$("st").textContent="Fim. Toque em Sair."+(a>b&&!S.dev?" +20 moedas.":"");return}
+if(fim){acabou=true;pen.fase="x";if(a>b){atual();ev("pvit",1);S.est.pv++;S.cpv++;if(S.cpv>=5)dar("pv5");if(!S.dev)S.moedas+=20;save()}else{S.cpv=0;S.est.pd++;save()}$("pm").textContent=(a>b?nA:nB)+" venceu a disputa por "+Math.max(a,b)+" a "+Math.min(a,b)+"!";$("st").textContent="Fim. Toque em Sair."+(a>b&&!S.dev?" +20 moedas.":"");return}
 pen.vez=ta<=tb?0:1;if(ta===tb)pen.vez=0;penPrep()}
 function desGk(gx){const k=gkAt(),c=ctx;c.save();
 if(k.id==="farao"){c.fillStyle="#facc15";c.fillRect(gx-20,150,40,70);c.fillStyle="#0e7490";c.fillRect(gx-20,168,40,6);c.fillRect(gx-20,186,40,6);c.strokeStyle="#facc15";c.lineWidth=6;c.beginPath();c.moveTo(gx-20,165);c.lineTo(gx-40,150);c.moveTo(gx+20,165);c.lineTo(gx+40,150);c.stroke();
@@ -369,17 +483,18 @@ if(pen.fase==="chute"&&pen.canto>=0){ctx.fillStyle="rgba(251,191,36,.35)";ctx.fi
 desGk(pen.anim&&pen.def>=0?[290,400,510][pen.def]:400);
 if(pen.anim){pen.bx+=(pen.ax-pen.bx)*.12;pen.by+=(pen.ay-pen.by)*.12}
 bolaDes(ctx,pen.bx,pen.by,Math.max(7,(pen.by-100)/20),bolaCor());
-ctx.fillStyle="#fff";ctx.font="bold 22px Arial";ctx.textAlign="center";ctx.fillText("DISPUTA DE PÊNALTIS",CW/2,36);if(pen.res){ctx.fillStyle=pen.res==="GOL"?"#22c55e":"#f87171";ctx.font="bold 52px Arial";ctx.fillText(pen.res==="GOL"?"GOOOL!":"DEFENDEU!",CW/2,400)}}
-function loop(){if(modo==="duelo"&&du){if(!acabou)duPasso();duDesenha()}else if(modo==="jogar"||modo==="cpu"){if(!pausado&&!acabou&&!contando)for(let i=0;i<(modo==="cpu"?velo:1)&&!acabou&&!contando;i++)passo();desPartida()}else if(modo==="pen"&&pen)desPen();if(modo!=="menu")requestAnimationFrame(loop);else rodando=false}
+ctx.fillStyle="#fff";ctx.font="bold 22px Arial";ctx.textAlign="center";ctx.fillText("DISPUTA DE PÊNALTIS",CW/2,36);if(pen.res){ctx.fillStyle=pen.res==="GOL"?"#22c55e":"#f87171";ctx.font="bold 52px Arial";ctx.fillText(pen.res==="GOL"?"GOOOL!":"DEFENDEU!",CW/2,400)}fxDraw(ctx,false)}
+function loop(){if(modo==="duelo"&&du){if(!acabou)duPasso();duDesenha()}else if(modo==="jogar"||modo==="cpu"){if(!pausado&&!acabou&&!contando)for(let i=0;i<(modo==="cpu"?velo:1)&&!acabou&&!contando;i++)passo();desPartida()}else if((modo==="pen"||modo==="duelpen")&&pen)desPen();if(modo!=="menu")requestAnimationFrame(loop);else rodando=false}
 document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;teclas[e.key.toLowerCase()]=true;if(e.key===" ")pausar()});document.addEventListener("keyup",e=>{teclas[e.key.toLowerCase()]=false});
 function mv(cy){if((modo!=="jogar"&&modo!=="duelo")||pausado)return;const r=cv.getBoundingClientRect();P.y=Math.max(P.r,Math.min(CH-P.r,(cy-r.top)*(CH/r.height)))}
 cv.addEventListener("mousemove",e=>mv(e.clientY));cv.addEventListener("touchmove",e=>{e.preventDefault();mv(e.touches[0].clientY)},{passive:false});
-cv.addEventListener("click",e=>{if(modo!=="pen"||!pen||pen.fase!=="chute")return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*(CW/r.width);pen.canto=x<333?0:x<466?1:2});
-function aba(a){aba.a=a;["j","b","e","g","t","d","u"].forEach(k=>$("t"+k).className="");$("t"+{jog:"j",bola:"b",est:"e",gk:"g",tem:"t",dia:"d",uti:"u"}[a]).className="on";$("lm").textContent="🪙 "+(S.dev?"∞":S.moedas)+(S.cx>0?"   📦 "+S.cx:"");const box=$("lg");box.innerHTML="";
+cv.addEventListener("click",e=>{if((modo!=="pen"&&modo!=="duelpen")||!pen||pen.fase!=="chute")return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*(CW/r.width);pen.canto=x<333?0:x<466?1:2});
+function aba(a){aba.a=a;["j","b","e","g","t","d","u","f","x"].forEach(k=>$("t"+k).className="");$("t"+{jog:"j",bola:"b",est:"e",gk:"g",tem:"t",dia:"d",uti:"u",of:"f",fx:"x"}[a]).className="on";$("lm").textContent="🪙 "+(S.dev?"∞":S.moedas)+(S.cx>0?"   📦 "+S.cx:"");const box=$("lg");box.innerHTML="";
 if(a==="dia"){box.className="card";const p=diariaPronta();const h=document.createElement("h3");h.textContent="Sequência: dia "+S.ds+" de 7";box.appendChild(h);DIARIAS.forEach((r,i)=>{const e=document.createElement("div");e.className="mis"+(i<S.ds?" ok":"");e.textContent="Dia "+(i+1)+": "+r.m+" moedas"+(r.cx?" + caixa":"");box.appendChild(e)});const b=document.createElement("button");b.className=p?"p":"off";b.textContent=p?"Resgatar diária":"Volte amanhã";b.onclick=resgatarDiaria;box.appendChild(b);const r=document.createElement("button");r.className="o";r.textContent="Reroll (15 moedas, "+(2-S.dr)+" restantes)";r.onclick=rerollDiaria;box.appendChild(r);if(S.cx>0){const c=document.createElement("button");c.className="v";c.textContent="Abrir caixa guardada ("+S.cx+")";c.onclick=abrirCaixa;box.appendChild(c)}const cb=document.createElement("button");cb.className="o";cb.textContent="Comprar caixa (80 moedas)";cb.onclick=()=>{if(!gasta(80))return;save();aba("dia");ganharCaixa(1)};box.appendChild(cb);return}
+if(a==="of"){box.className="card";ofertasUI(box);return}
 if(a==="uti"){box.className="card";utiUI(box);return}
 box.className="card gr3";const itens=[];
-if(a==="tem"){const t=TT(),x=CXT(),ti=tIdx()%3;
+if(a==="tem"){const t=TT(),x=CXT(),ti=tIdx()%TEMP.length;
 const mk=(nome,tenho,ativo,fn)=>{const e=document.createElement("div");e.className="it"+(ativo&&tenho?" sel":"");const s=document.createElement("small");s.textContent=nome;e.appendChild(s);const b=document.createElement("button");b.textContent=!tenho?"🔒 Bloqueado":ativo?"✔ Desequipar":"Equipar";b.className=!tenho?"off":"p";b.onclick=()=>{if(!tenho){$("lmsg").textContent="Resgate no passe ou abra uma caixa.";return}fn();save();aba("tem")};e.appendChild(b);box.appendChild(e)};
 [["cor","Cor "+t.cor[0]],["bola","Bola "+t.bola[0]],["gk",t.gk[0]],["est","Cenário "+t.est.n],["jog","Jogador "+t.jog[0]]].forEach(k=>mk(k[1]+" (passe)",S.dev||S.tsk[k[0]],S.uso[k[0]],()=>{S.uso[k[0]]=!S.uso[k[0]];if(S.uso[k[0]])S.cxu[k[0]]=false}));
 [["cor",x.cor[0]],["bola",x.bola[0]],["gk",x.gk[0]],["est","Cenário "+x.est.n],["jog",x.jog[0]]].forEach(k=>mk(k[1]+" (caixa)",S.dev||S.cxi["t"+ti+k[0]],S.cxu[k[0]],()=>{S.cxu[k[0]]=!S.cxu[k[0]];if(S.cxu[k[0]])S.uso[k[0]]=false}));
@@ -388,10 +503,11 @@ if(a==="jog"){CAT.cor.forEach((x,i)=>itens.push({t:"cor",i,n:x[0],p:x[2]}));CAT.
 if(a==="bola")CAT.bola.forEach((x,i)=>itens.push({t:"bola",i,n:x[0],p:x[3]}));
 if(a==="est")CAT.est.forEach((x,i)=>itens.push({t:"est",i,n:x.n,p:x.p}));
 if(a==="gk")CAT.gk.forEach((x,i)=>itens.push({t:"gk",i,n:x[0],p:x[3]}));
+if(a==="fx")CAT.fx.forEach((x,i)=>itens.push({t:"fx",i,n:x[0],p:x[2]}));
 itens.forEach(it=>{const k=it.t+it.i,meu=it.p===0||tem(k),e=document.createElement("div");e.className="it"+(S.sel[it.t]===it.i?" sel":"");const c=document.createElement("canvas");c.width=c.height=56;e.appendChild(c);const g=c.getContext("2d");prev(g,it);
 const s=document.createElement("small");s.textContent=it.n;e.appendChild(s);const b=document.createElement("button");b.textContent=S.sel[it.t]===it.i&&meu?"✔ Usando":meu?"Usar":it.p<0?"🔒 Conquista":"🪙 "+it.p;b.className=meu?"p":it.p<0?"off":"o";
 b.onclick=()=>{if(!meu){if(it.p<0){$("lmsg").textContent="Desbloqueie esse item na tela de Conquistas.";return}if(S.moedas<it.p){$("lmsg").textContent="Moedas insuficientes.";return}S.moedas-=it.p;S.comp.push(k);$("lmsg").textContent=it.n+" comprado!";e.classList.add("fx")}else $("lmsg").textContent="";S.sel[it.t]=it.i;save();setTimeout(()=>aba(a),e.classList.contains("fx")?500:0)};e.appendChild(b);box.appendChild(e)})}
-function prev(g,it){if(it.t==="cor"){g.fillStyle=CAT.cor[it.i][1];g.beginPath();g.arc(28,28,20,0,6.28);g.fill()}else if(it.t==="forma"){const o=S.sel.forma,u=S.uso,cu=S.cxu;S.sel.forma=it.i;S.uso={};S.cxu={};pintarJ(g,28,28,18);S.sel.forma=o;S.uso=u;S.cxu=cu}else if(it.t==="bola"){bolaDes(g,28,28,20,{a:CAT.bola[it.i][1],b:CAT.bola[it.i][2]})}else if(it.t==="est"){const E=CAT.est[it.i];g.fillStyle=E.a;g.fillRect(4,4,48,48);g.fillStyle=E.b;g.fillRect(4,4,24,48);g.strokeStyle="#fff";g.strokeRect(4,4,48,48)}else{g.fillStyle=CAT.gk[it.i][1];g.fillRect(16,20,24,30);g.fillStyle="#fcd9b6";g.beginPath();g.arc(28,14,9,0,6.28);g.fill()}}
+function prev(g,it){if(it.t==="cor"){g.fillStyle=CAT.cor[it.i][1];g.beginPath();g.arc(28,28,20,0,6.28);g.fill()}else if(it.t==="forma"){const o=S.sel.forma,u=S.uso,cu=S.cxu;S.sel.forma=it.i;S.uso={};S.cxu={};pintarJ(g,28,28,18);S.sel.forma=o;S.uso=u;S.cxu=cu}else if(it.t==="bola"){bolaDes(g,28,28,20,{a:CAT.bola[it.i][1],b:CAT.bola[it.i][2]})}else if(it.t==="est"){const E=CAT.est[it.i];g.fillStyle=E.a;g.fillRect(4,4,48,48);g.fillStyle=E.b;g.fillRect(4,4,24,48);g.strokeStyle="#fff";g.strokeRect(4,4,48,48)}else if(it.t==="fx"){const k=CAT.fx[it.i][1];g.fillStyle="#334155";g.fillRect(4,4,48,48);if(k==="conf"){["#fbbf24","#a855f7","#24e58b","#22d3ee"].forEach((c,j)=>{g.fillStyle=c;g.fillRect(10+j*10,8+(j%2)*18,6,10)})}else if(k==="n"){g.strokeStyle="#94a3b8";g.beginPath();g.moveTo(10,10);g.lineTo(46,46);g.stroke()}else{for(let j=0;j<6;j++){g.beginPath();g.arc(10+j*7,28,3+j,0,6.28);g.fillStyle=k==="fogo"?"rgba(255,"+(60+j*30)+",0,.9)":"hsl("+j*55+",90%,60%)";g.fill()}}}else{g.fillStyle=CAT.gk[it.i][1];g.fillRect(16,20,24,30);g.fillStyle="#fcd9b6";g.beginPath();g.arc(28,14,9,0,6.28);g.fill()}}
 function cfg(){$("bs").textContent="Efeitos sonoros: "+(S.som?"LIGADO":"DESLIGADO");$("dl").classList.toggle("oculto",S.dev);$("do").classList.toggle("oculto",!S.dev);$("cb").classList.toggle("oculto",!ehGod());$("bw").textContent="Ganhar todas as partidas: "+(S.ganha?"LIGADO":"DESLIGADO");$("bw").className=S.ganha?"on":"";credUI()}
 const todas=()=>DEV.concat(S.creds);
 function ativarDev(){const n=$("dn").value.trim().toLowerCase(),c=$("dp").value.trim();$("dp").value="";const k=todas().find(x=>n===x[0].toLowerCase()&&c===x[1]);if(k){S.dev=true;S.devN=k[0];save();cfg();$("dm").textContent="Fala, "+k[0]+"! Tudo liberado."}else $("dm").textContent="Nome ou senha incorretos."}
